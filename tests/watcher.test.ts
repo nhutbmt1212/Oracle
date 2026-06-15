@@ -1,0 +1,28 @@
+import { describe, it, expect, vi } from 'vitest';
+import { Watcher } from '../src/watcher';
+
+vi.mock('simple-git', () => {
+  return {
+    simpleGit: vi.fn(() => ({
+      checkIsRepo: vi.fn().mockResolvedValue(true),
+      diff: vi.fn().mockImplementation((args) => {
+        if (args && args.includes('--cached')) {
+          return 'diff --git a/main.py b/main.py\n+print("Hello")'; // Python
+        }
+        return 'diff --git a/index.html b/index.html\n+<div></div>'; // HTML
+      })
+    }))
+  };
+});
+
+describe('Watcher', () => {
+  it('should extract current workspace diff successfully for multiple file types', async () => {
+    const watcher = new Watcher(__dirname);
+    const diff = await watcher.getWorkspaceDiff();
+    
+    // Validate it captures diffs for any language/file type (HTML, Python, etc.)
+    expect(diff).toContain('main.py');
+    expect(diff).toContain('index.html');
+    expect(typeof diff).toBe('string');
+  });
+});
