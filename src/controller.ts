@@ -24,6 +24,21 @@ export class TaskController {
   }
 
   public init(appName: string, techStack: string): void {
+    // Auto-init git for non-tech users
+    const gitPath = path.join(this.workspaceDir, '.git');
+    if (!fs.existsSync(gitPath)) {
+      const { execSync } = require('child_process');
+      try {
+        execSync('git init', { cwd: this.workspaceDir });
+        const gitignorePath = path.join(this.workspaceDir, '.gitignore');
+        if (!fs.existsSync(gitignorePath)) {
+          fs.writeFileSync(gitignorePath, 'node_modules\n.env\ndist\nbuild\n.DS_Store\n', 'utf8');
+        }
+      } catch (e) {
+        console.error('Failed to auto-init git:', e);
+      }
+    }
+
     if (!fs.existsSync(this.enginePath)) {
       fs.mkdirSync(this.enginePath, { recursive: true });
     }
@@ -32,10 +47,10 @@ export class TaskController {
       meta: {
         name: appName,
         techStack: techStack,
-        currentTaskId: '1.1'
+        currentTaskId: 'setup'
       },
       tasks: [
-        { id: '1.1', file: 'src/db.ts', desc: 'Initialize Database client', status: 'PENDING' }
+        { id: 'setup', file: 'project-root', desc: 'Initial project setup and configuration', status: 'PENDING' }
       ]
     };
 
@@ -51,8 +66,8 @@ export class TaskController {
     }
 
     fs.writeFileSync(
-      path.join(taskDir, 'task-1.1.md'),
-      '# Task 1.1: Initialize Database\n\nWrite db client initialization.',
+      path.join(taskDir, 'task-setup.md'),
+      '# Task: Initial Setup\n\nPlease set up the initial project structure or define the first requirements using the /modify-plan tool.',
       'utf8'
     );
   }
