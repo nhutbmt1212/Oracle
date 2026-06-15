@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ORACLE_TOOLS } from '../oracle-mcp/tools';
 
 describe('Oracle MCP Tool Definitions', () => {
-  it('should have exactly 5 tools', () => {
-    expect(ORACLE_TOOLS).toHaveLength(5);
+  it('should have exactly 6 tools', () => {
+    expect(ORACLE_TOOLS).toHaveLength(6);
   });
 
   it('should contain init_project tool with projectName required', () => {

@@ -31,7 +31,12 @@ export class OracleMcpHandler {
         }
 
         case 'modify_plan': {
-          const text = await this.oracle.handleCommand('/modify-plan', args.requirement);
+          const text = await this.oracle.handleCommand('/modify-plan', JSON.stringify(args.tasks));
+          return { content: [{ type: 'text', text }] };
+        }
+
+        case 'update_blueprint': {
+          const text = await this.oracle.handleCommand('/update-blueprint', args.specContent, args.archContent);
           return { content: [{ type: 'text', text }] };
         }
 

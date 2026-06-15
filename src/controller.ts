@@ -43,6 +43,18 @@ export class TaskController {
       fs.mkdirSync(this.enginePath, { recursive: true });
     }
 
+    fs.writeFileSync(
+      path.join(this.enginePath, 'SPEC.md'),
+      '# Product Specification (PRD)\n\n## 1. Business Rules\n- Define core logic here.\n\n## 2. User Flows\n- Define user actions here.\n\n## 3. UI/UX Guidelines\n- Define design system here.\n',
+      'utf8'
+    );
+
+    fs.writeFileSync(
+      path.join(this.enginePath, 'ARCHITECTURE.md'),
+      `# Technical Architecture\n\n## 1. Tech Stack\n- ${techStack}\n\n## 2. Project Structure\n- Define folder structure here.\n\n## 3. Data Models\n- Define schemas here.\n\n## 4. API Contracts\n- Define API interfaces here.\n`,
+      'utf8'
+    );
+
     const manifest: Manifest = {
       meta: {
         name: appName,
@@ -70,6 +82,18 @@ export class TaskController {
       '# Task: Initial Setup\n\nPlease set up the initial project structure or define the first requirements using the /modify-plan tool.',
       'utf8'
     );
+  }
+
+  public updateBlueprint(specContent: string, archContent: string): void {
+    if (!fs.existsSync(this.enginePath)) {
+      fs.mkdirSync(this.enginePath, { recursive: true });
+    }
+    if (specContent) {
+      fs.writeFileSync(path.join(this.enginePath, 'SPEC.md'), specContent, 'utf8');
+    }
+    if (archContent) {
+      fs.writeFileSync(path.join(this.enginePath, 'ARCHITECTURE.md'), archContent, 'utf8');
+    }
   }
 
   public getManifest(): Manifest {

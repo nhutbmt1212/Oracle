@@ -25,7 +25,15 @@ export class OracleExtension {
         this.controller.init(args[0] || 'App', args[1] || 'NodeJS');
         const manifest = this.controller.getManifest();
         const activeContent = this.controller.getActiveTaskContent(manifest.meta.currentTaskId);
-        this.rulesManager.updateActiveTaskRules(manifest.meta.currentTaskId, activeContent);
+        
+        const fs = require('fs');
+        const path = require('path');
+        const safeRead = (p: string) => fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '';
+        const enginePath = path.join(args[2] || this.controller['workspaceDir'] || process.cwd(), '.engine');
+        const specContent = safeRead(path.join(enginePath, 'SPEC.md'));
+        const archContent = safeRead(path.join(enginePath, 'ARCHITECTURE.md'));
+
+        this.rulesManager.updateActiveTaskRules(manifest.meta.currentTaskId, activeContent, '', specContent, archContent);
         return 'Project initialized with Oracle task structures.';
       }
 
@@ -48,10 +56,22 @@ export class OracleExtension {
       }
 
       case '/modify-plan': {
-        const requirement = args[0];
-        if (!requirement) return 'ALERT: /modify-plan requires a requirement description.';
-        await this.planner.mutatePlan(requirement);
-        return `Plan updated with new requirement: "${requirement}".`;
+        const tasksJson = args[0];
+        if (!tasksJson) return 'ALERT: /modify-plan requires a JSON string of tasks.';
+        try {
+          const tasks = JSON.parse(tasksJson);
+          await this.planner.mutatePlan(tasks);
+          return `Plan updated successfully with ${tasks.length} new tasks.`;
+        } catch (e) {
+          return `ALERT: Failed to parse tasks JSON: ${(e as Error).message}`;
+        }
+      }
+
+      case '/update-blueprint': {
+        const spec = args[0] || '';
+        const arch = args[1] || '';
+        this.controller.updateBlueprint(spec, arch);
+        return 'Blueprint (SPEC and ARCHITECTURE) updated successfully.';
       }
 
       case '/advance-task': {
@@ -62,16 +82,18 @@ export class OracleExtension {
         
         const fs = require('fs');
         const path = require('path');
-        let contextContent = '';
-        const contextPath = path.join(this.controller['enginePath'], 'context.md');
-        if (fs.existsSync(contextPath)) contextContent = fs.readFileSync(contextPath, 'utf8');
+        const safeRead = (p: string) => fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '';
+        const enginePath = path.join(this.controller['workspaceDir'] || process.cwd(), '.engine');
+        const contextContent = safeRead(path.join(enginePath, 'context.md'));
+        const specContent = safeRead(path.join(enginePath, 'SPEC.md'));
+        const archContent = safeRead(path.join(enginePath, 'ARCHITECTURE.md'));
 
         if (nextId) {
           const activeContent = this.controller.getActiveTaskContent(nextId);
-          this.rulesManager.updateActiveTaskRules(nextId, activeContent, contextContent);
+          this.rulesManager.updateActiveTaskRules(nextId, activeContent, contextContent, specContent, archContent);
           return `Advanced from task ${oldTaskId} to task ${nextId}. Snapshot created.`;
         } else {
-          this.rulesManager.updateActiveTaskRules('DONE', 'All tasks completed. Congratulations!', contextContent);
+          this.rulesManager.updateActiveTaskRules('DONE', 'All tasks completed. Congratulations!', contextContent, specContent, archContent);
           return `Advanced task ${oldTaskId}. No more tasks! Project completed.`;
         }
       }

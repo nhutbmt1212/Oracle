@@ -39,7 +39,7 @@ export const ORACLE_TOOLS: McpTool[] = [
   },
   {
     name: 'modify_plan',
-    description: 'Mutate the active task plan by appending new tasks. Pass an array of fully detailed tasks (broken down atomically with TDD instructions). The IDE AI (you) is responsible for breaking down the user requirement into these tasks before calling this tool.',
+    description: 'Mutate the active task plan by appending new tasks. Pass an array of fully detailed tasks (broken down atomically with TDD instructions).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -59,6 +59,18 @@ export const ORACLE_TOOLS: McpTool[] = [
         }
       },
       required: ['tasks']
+    }
+  },
+  {
+    name: 'update_blueprint',
+    description: 'Update the core product specification (SPEC.md) and technical architecture (ARCHITECTURE.md). Use this after brainstorming with the user.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        specContent: { type: 'string', description: 'Full markdown content for SPEC.md (Business Rules, User Flows, etc.)' },
+        archContent: { type: 'string', description: 'Full markdown content for ARCHITECTURE.md (Tech Stack, DB Schema, API Contracts)' }
+      },
+      required: ['specContent', 'archContent']
     }
   },
   {
