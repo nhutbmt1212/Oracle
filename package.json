@@ -1,11 +1,43 @@
 {
   "name": "project-oracle",
+  "displayName": "Project Oracle",
+  "description": "AI-guided project management engine for VS Code",
   "version": "1.0.0",
-  "description": "AI-guided project management engine",
-  "main": "dist/extension.js",
+  "publisher": "guildecode",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "activationEvents": [
+    "onCommand:oracle.initProject",
+    "onCommand:oracle.checkStatus",
+    "onCommand:oracle.revertTask",
+    "onCommand:oracle.modifyPlan"
+  ],
+  "main": "./dist/activate.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "oracle.initProject",
+        "title": "Oracle: Init Project"
+      },
+      {
+        "command": "oracle.checkStatus",
+        "title": "Oracle: Check Status"
+      },
+      {
+        "command": "oracle.revertTask",
+        "title": "Oracle: Revert Task"
+      },
+      {
+        "command": "oracle.modifyPlan",
+        "title": "Oracle: Modify Plan"
+      }
+    ]
+  },
   "scripts": {
     "build": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "package": "vsce package"
   },
   "dependencies": {
     "simple-git": "^3.24.0",
@@ -13,6 +45,8 @@
   },
   "devDependencies": {
     "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^2.24.0",
     "typescript": "^5.3.3",
     "vitest": "^1.2.0"
   }
