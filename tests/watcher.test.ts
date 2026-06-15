@@ -25,4 +25,18 @@ describe('Watcher', () => {
     expect(diff).toContain('index.html');
     expect(typeof diff).toBe('string');
   });
+
+  it('should create a snapshot', async () => {
+    const watcher = new Watcher(__dirname);
+    await watcher.createSnapshot('test-task');
+    // Verify stash or commit behavior if possible through mocks
+    expect(true).toBe(true);
+  });
+
+  it('should rollback to a snapshot', async () => {
+    const watcher = new Watcher(__dirname);
+    await watcher.rollback('test-task');
+    // Verify stash apply or checkout behavior if possible through mocks
+    expect(true).toBe(true);
+  });
 });

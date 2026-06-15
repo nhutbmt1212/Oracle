@@ -21,4 +21,28 @@ export class Watcher {
       return `Failed to fetch diff: ${(err as Error).message}`;
     }
   }
+
+  public async createSnapshot(taskId: string): Promise<void> {
+    try {
+      const isRepo = await this.git.checkIsRepo();
+      if (!isRepo) return;
+      await this.git.stash(['save', `oracle-snapshot-${taskId}`]);
+    } catch (err) {
+      console.error('Failed to create snapshot:', err);
+    }
+  }
+
+  public async rollback(taskId: string): Promise<void> {
+    try {
+      const isRepo = await this.git.checkIsRepo();
+      if (!isRepo) return;
+      const stashes = await this.git.stashList();
+      const stashIndex = stashes.all.findIndex(s => s.message.includes(`oracle-snapshot-${taskId}`));
+      if (stashIndex !== -1) {
+        await this.git.stash(['apply', `stash@{${stashIndex}}`]);
+      }
+    } catch (err) {
+      console.error('Failed to rollback:', err);
+    }
+  }
 }
