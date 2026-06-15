@@ -39,4 +39,33 @@ describe('AnalystAI', () => {
     const result = await analyst.validateDiffMock(diff, taskSpec);
     expect(result.valid).toBe(true);
   });
+
+  it('should summarize context keeping the last 3 tasks intact', async () => {
+    const analyst = new AnalystAI('mock-api-key');
+    const oldContext = `
+# Project Context
+
+## Task 1.1 Completed (date)
+Did something
+## Task 1.2 Completed (date)
+Did something else
+## Task 1.3 Completed (date)
+Third thing
+## Task 1.4 Completed (date)
+Fourth thing
+## Task 1.5 Completed (date)
+Fifth thing
+`;
+    const newContext = await analyst.summarizeContext(oldContext);
+    
+    // Should contain a summary block
+    expect(newContext).toContain('[SUMMARIZED OLD TASKS]');
+    // Should NOT contain Task 1.1 or 1.2 full text (they are summarized)
+    expect(newContext).not.toContain('## Task 1.1 Completed');
+    expect(newContext).not.toContain('## Task 1.2 Completed');
+    // Should contain the last 3 tasks (1.3, 1.4, 1.5)
+    expect(newContext).toContain('## Task 1.3 Completed');
+    expect(newContext).toContain('## Task 1.4 Completed');
+    expect(newContext).toContain('## Task 1.5 Completed');
+  });
 });

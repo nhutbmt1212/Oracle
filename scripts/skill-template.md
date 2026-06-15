@@ -50,12 +50,15 @@ If "Add quick task":
 
 If "Advance task":
 1. REQUIRED SKILL: Invoke `verification-before-completion`. DO NOT advance if verification fails.
-2. ONCE VERIFICATION PASSES AND IS APPROVED: Call `advance_task` MCP tool.
+2. REQUIRED SKILL: Invoke `ponytail-review` to ensure no over-engineering occurred. Strip any unnecessary abstractions before advancing.
+3. ONCE VERIFICATION PASSES AND IS APPROVED: Call `advance_task` MCP tool.
 
 If "Auto-Pilot":
 Loop as PM:
 1. Read the manifest via MCP to identify the next PENDING task.
 2. REQUIRED SKILL: Invoke `subagent-driven-development` or `executing-plans` to execute it.
    - *Override Note for AI:* Tell the subagent to use `manifest.yaml` as context, NOT `task.md`.
+   - *Rule Override:* All subagents MUST adhere to the lazy senior dev principles defined in `ponytail`.
 3. REQUIRED SKILL: Invoke `verification-before-completion` to run tests/linters.
-4. If it passes, call `advance_task` MCP tool to mark it done in the Manifest. Loop back to step 1.
+4. REQUIRED SKILL: Invoke `ponytail-review` to strip any unnecessary abstractions.
+5. If it passes, call `advance_task` MCP tool to mark it done in the Manifest. Loop back to step 1.

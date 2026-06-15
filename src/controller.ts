@@ -15,6 +15,7 @@ export interface Manifest {
     instruction?: string;
     status?: 'PENDING' | 'DONE';
     dependsOn?: string[];
+    retryCount?: number;
   }>;
 }
 
@@ -37,12 +38,20 @@ export class TaskController {
       const { execSync } = require('child_process');
       try {
         execSync('git init', { cwd: this.workspaceDir });
-        const gitignorePath = path.join(this.workspaceDir, '.gitignore');
-        if (!fs.existsSync(gitignorePath)) {
-          fs.writeFileSync(gitignorePath, 'node_modules\n.env\ndist\nbuild\n.DS_Store\n', 'utf8');
-        }
       } catch (e) {
         console.error('Failed to auto-init git:', e);
+      }
+    }
+    
+    // Ensure .engine is not ignored so manifest states are committed automatically
+    const gitignorePath = path.join(this.workspaceDir, '.gitignore');
+    if (!fs.existsSync(gitignorePath)) {
+      fs.writeFileSync(gitignorePath, 'node_modules\n.env\ndist\nbuild\n.DS_Store\n', 'utf8');
+    } else {
+      let ignoreContent = fs.readFileSync(gitignorePath, 'utf8');
+      if (ignoreContent.includes('.engine')) {
+        ignoreContent = ignoreContent.replace(/^.*\.engine.*$/gm, '');
+        fs.writeFileSync(gitignorePath, ignoreContent, 'utf8');
       }
     }
 
@@ -177,5 +186,20 @@ export class TaskController {
     }
 
     return null;
+  }
+
+  public incrementRetry(): number {
+    const manifest = this.getManifest();
+    const currentId = manifest.meta.currentTaskId;
+    
+    if (currentId === 'ALL_DONE') return 0;
+
+    const currentTask = manifest.tasks.find(t => t.id === currentId);
+    if (!currentTask) return 0;
+
+    currentTask.retryCount = (currentTask.retryCount || 0) + 1;
+    fs.writeFileSync(path.join(this.enginePath, 'manifest.yaml'), yaml.stringify(manifest), 'utf8');
+    
+    return currentTask.retryCount;
   }
 }

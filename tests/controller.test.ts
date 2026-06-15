@@ -41,4 +41,33 @@ describe('TaskController', () => {
     const contextContent = fs.readFileSync(path.join(testDir, '.engine', 'context.md'), 'utf8');
     expect(contextContent).toContain('Created db client');
   });
+
+  it('should increment retry count for a task', () => {
+    const controller = new TaskController(testDir);
+    controller.init('My App', 'React');
+    
+    // Default is 0, incrementing should return 1
+    const count1 = controller.incrementRetry();
+    expect(count1).toBe(1);
+    
+    // Check manifest actually saved it
+    let manifest = controller.getManifest();
+    expect(manifest.tasks[0].retryCount).toBe(1);
+
+    const count2 = controller.incrementRetry();
+    expect(count2).toBe(2);
+  });
+
+  it('should remove .engine from .gitignore if present during init', () => {
+    const gitignorePath = path.join(testDir, '.gitignore');
+    fs.writeFileSync(gitignorePath, 'node_modules\n.engine\ndist\n', 'utf8');
+    
+    const controller = new TaskController(testDir);
+    controller.init('My App', 'React');
+    
+    const ignoreContent = fs.readFileSync(gitignorePath, 'utf8');
+    expect(ignoreContent).not.toContain('.engine');
+    expect(ignoreContent).toContain('node_modules');
+    expect(ignoreContent).toContain('dist');
+  });
 });

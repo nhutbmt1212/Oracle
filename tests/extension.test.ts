@@ -1,11 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
 import { OracleExtension } from '../src/extension';
+import * as fs from 'fs';
 
 vi.mock('../src/controller', () => ({
   TaskController: vi.fn().mockImplementation(() => ({
     init: vi.fn(),
     getManifest: vi.fn().mockReturnValue({ meta: { currentTaskId: '1.1' }, tasks: [] }),
-    getActiveTaskContent: vi.fn().mockReturnValue('Modify src/db.ts')
+    getActiveTaskContent: vi.fn().mockReturnValue('Modify src/db.ts'),
+    advanceTask: vi.fn().mockReturnValue('1.2')
   }))
 }));
 vi.mock('../src/watcher', () => ({
@@ -29,6 +31,7 @@ vi.mock('../src/planner', () => ({
     mutatePlan: vi.fn().mockResolvedValue(undefined)
   }))
 }));
+
 
 describe('OracleExtension handleCommand', () => {
   it('should handle /init-project command', async () => {
@@ -74,5 +77,63 @@ describe('OracleExtension handleCommand', () => {
     const ext = new OracleExtension('/mock');
     const result = await ext.handleCommand('/modify-plan');
     expect(result).toContain('ALERT');
+  });
+
+  it('should trigger circuit breaker if check-status fails repeatedly', async () => {
+    const { AnalystAI } = await import('../src/analyst');
+    const { TaskController } = await import('../src/controller');
+    vi.mocked(AnalystAI).mockImplementationOnce(() => ({
+      validateDiffReal: vi.fn().mockResolvedValue({ valid: false, reason: 'Error syntax' })
+    }) as any);
+    vi.mocked(TaskController).mockImplementationOnce(() => ({
+      init: vi.fn(),
+      getManifest: vi.fn().mockReturnValue({ meta: { currentTaskId: '1.1' }, tasks: [] }),
+      getActiveTaskContent: vi.fn().mockReturnValue('Modify src/db.ts'),
+      incrementRetry: vi.fn().mockReturnValue(4) // Simulating 4th failure
+    }) as any);
+
+    const ext = new OracleExtension('/mock');
+    const result = await ext.handleCommand('/check-status');
+    expect(result).toContain('FATAL CIRCUIT BREAKER');
+  });
+
+  it('should summarize context during advance-task if too large', async () => {
+    const { AnalystAI } = await import('../src/analyst');
+    const { TaskController } = await import('../src/controller');
+    
+
+    const mockSummarize = vi.fn().mockResolvedValue('summarized context');
+    vi.mocked(AnalystAI).mockImplementationOnce(() => ({
+      summarizeContext: mockSummarize
+    }) as any);
+    
+    const mockAdvance = vi.fn().mockReturnValue('1.2');
+    const path = require('path');
+    const testDir = path.join(__dirname, 'temp-ext');
+    const engineDir = path.join(testDir, '.engine');
+    if (!fs.existsSync(engineDir)) {
+      fs.mkdirSync(engineDir, { recursive: true });
+    }
+    
+    // Simulate a very large context
+    const largeContext = Array(150).fill('line').join('\n');
+    fs.writeFileSync(path.join(engineDir, 'context.md'), largeContext, 'utf8');
+    
+    vi.mocked(TaskController).mockImplementationOnce(() => ({
+      workspaceDir: testDir,
+      getManifest: vi.fn().mockReturnValue({ meta: { currentTaskId: '1.1' }, tasks: [] }),
+      advanceTask: mockAdvance,
+      getActiveTaskContent: vi.fn().mockReturnValue('')
+    }) as any);
+
+    const ext = new OracleExtension(testDir);
+    
+    await ext.handleCommand('/advance-task', 'did some work');
+    
+    expect(mockSummarize).toHaveBeenCalledWith(largeContext);
+    const updatedContext = fs.readFileSync(path.join(engineDir, 'context.md'), 'utf8');
+    expect(updatedContext).toBe('summarized context');
+    
+    fs.rmSync(testDir, { recursive: true, force: true });
   });
 });

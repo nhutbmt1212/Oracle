@@ -33,18 +33,25 @@ vi.mock('vscode', () => ({
   window: {
     showInformationMessage: vi.fn(),
     showErrorMessage: vi.fn(),
-    showInputBox: vi.fn().mockResolvedValue('My App')
+    showInputBox: vi.fn().mockResolvedValue('My App'),
+    registerWebviewViewProvider: vi.fn()
   },
   commands: {
-    registerCommand: vi.fn((_id: string, _handler: () => void) => ({ dispose: vi.fn() }))
+    registerCommand: vi.fn((_id: string, _handler: () => void) => ({ dispose: vi.fn() })),
+    executeCommand: vi.fn()
   },
   workspace: {
     workspaceFolders: [{ uri: { fsPath: 'D:/GuildeCode' } }]
+  },
+  env: {
+    clipboard: {
+      writeText: vi.fn()
+    }
   }
 }));
 
 describe('activate() command registration', () => {
-  it('should register all 4 oracle commands on activate', async () => {
+  it('should register all 9 oracle commands on activate', async () => {
     const vscode = await import('vscode');
     const { activate } = await import('../src/activate');
 
@@ -55,5 +62,10 @@ describe('activate() command registration', () => {
     expect(vscode.commands.registerCommand).toHaveBeenCalledWith('oracle.checkStatus', expect.any(Function));
     expect(vscode.commands.registerCommand).toHaveBeenCalledWith('oracle.revertTask', expect.any(Function));
     expect(vscode.commands.registerCommand).toHaveBeenCalledWith('oracle.modifyPlan', expect.any(Function));
+    expect(vscode.commands.registerCommand).toHaveBeenCalledWith('oracle.advanceTask', expect.any(Function));
+    expect(vscode.commands.registerCommand).toHaveBeenCalledWith('oracle.brainstormPlan', expect.any(Function));
+    expect(vscode.commands.registerCommand).toHaveBeenCalledWith('oracle.autoPilot', expect.any(Function));
+    expect(vscode.commands.registerCommand).toHaveBeenCalledWith('oracle.installSkill', expect.any(Function));
+    expect(vscode.commands.registerCommand).toHaveBeenCalledWith('oracle.uninstallSkill', expect.any(Function));
   });
 });
