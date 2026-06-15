@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { OracleExtension } from './extension';
 import { Watcher } from './watcher';
 import { Planner } from './planner';
+import { SidebarProvider } from './sidebarProvider';
 
 let oracle: OracleExtension | undefined;
 
@@ -57,6 +58,15 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   });
 
   context.subscriptions.push(initCmd, checkCmd, revertCmd, modifyCmd);
+
+  // Register Webview UI
+  const sidebarProvider = new SidebarProvider(context.extensionUri);
+  context.subscriptions.push(
+    vscode.window.registerWebviewViewProvider(
+      'oracle.sidebarView',
+      sidebarProvider
+    )
+  );
 }
 
 export function deactivate(): void {

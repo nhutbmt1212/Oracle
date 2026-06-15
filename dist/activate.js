@@ -39,6 +39,7 @@ const vscode = __importStar(require("vscode"));
 const extension_1 = require("./extension");
 const watcher_1 = require("./watcher");
 const planner_1 = require("./planner");
+const sidebarProvider_1 = require("./sidebarProvider");
 let oracle;
 async function activate(context) {
     const workspaceDir = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
@@ -76,13 +77,22 @@ async function activate(context) {
     });
     // oracle.modifyPlan → /modify-plan
     const modifyCmd = vscode.commands.registerCommand('oracle.modifyPlan', async () => {
-        const req = await vscode.window.showInputBox({ prompt: 'New requirement or blocking task description?' });
-        if (!req)
-            return;
-        await planner.mutatePlan(req);
-        vscode.window.showInformationMessage('Oracle: Plan updated with new requirement.');
+        const input = await vscode.window.showInputBox({ prompt: 'Enter JSON array of tasks' });
+        if (input) {
+            try {
+                const tasks = JSON.parse(input);
+                await planner.mutatePlan(tasks);
+                vscode.window.showInformationMessage('Oracle: Plan updated successfully!');
+            }
+            catch (e) {
+                vscode.window.showErrorMessage('Oracle: Invalid JSON provided.');
+            }
+        }
     });
     context.subscriptions.push(initCmd, checkCmd, revertCmd, modifyCmd);
+    // Register Webview UI
+    const sidebarProvider = new sidebarProvider_1.SidebarProvider(context.extensionUri);
+    context.subscriptions.push(vscode.window.registerWebviewViewProvider('oracle.sidebarView', sidebarProvider));
 }
 function deactivate() {
     oracle = undefined;

@@ -38,7 +38,7 @@ class AnalystAI {
             if (!isAllowed) {
                 return {
                     valid: false,
-                    reason: `Workspace drift detected: Modified file '${file}' is not permitted under the active task constraints.`
+                    reason: `Workspace drift detected: Modified file '${file}' is not permitted under the active task constraints. Fix this, OR if intentional, call modify_plan to officially add this file to the task scope.`
                 };
             }
         }

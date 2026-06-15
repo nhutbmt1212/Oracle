@@ -41,23 +41,25 @@ class RulesManager {
     constructor(workspaceDir) {
         this.rulesDir = path.join(workspaceDir, '.gemini');
     }
-    updateActiveTaskRules(taskId, instructions) {
+    updateActiveTaskRules(taskId, taskContent, contextContent = '', specContent = '', archContent = '') {
         if (!fs.existsSync(this.rulesDir)) {
             fs.mkdirSync(this.rulesDir, { recursive: true });
         }
-        const rulesContent = `# Active Project Oracle Task Constraints
+        const rules = `# Oracle Task: ${taskId}
 
-**Current Task ID:** ${taskId}
+[RULES]
+1. SCOPE: ONLY modify allowed files. Do NOT leak scope.
+2. CLEAN: SOLID, clear names, no magic nums, no console.logs.
+3. MATCH: 100% adherence to Instruction.
+4. PRE-CHECK: Verify syntax & types before check_status.
 
-## Development Limits
-You are ONLY permitted to modify/create files for this specific task.
-${instructions}
-
-## Enforced Rules
-1. Do not touch files outside of the scope of this active task.
-2. If you need to mutate plan, ask user to run /modify-plan.
+# Instruction
+${taskContent}
+${specContent ? `\n# SPEC\n${specContent}` : ''}
+${archContent ? `\n# ARCH\n${archContent}` : ''}
+${contextContent ? `\n# HIST\n${contextContent}` : ''}
 `;
-        fs.writeFileSync(path.join(this.rulesDir, 'rules.md'), rulesContent, 'utf8');
+        fs.writeFileSync(path.join(this.rulesDir, 'rules.md'), rules, 'utf8');
     }
 }
 exports.RulesManager = RulesManager;

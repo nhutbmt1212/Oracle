@@ -11,7 +11,8 @@
     "onCommand:oracle.initProject",
     "onCommand:oracle.checkStatus",
     "onCommand:oracle.revertTask",
-    "onCommand:oracle.modifyPlan"
+    "onCommand:oracle.modifyPlan",
+    "onView:oracle.sidebarView"
   ],
   "main": "./dist/activate.js",
   "contributes": {
@@ -32,7 +33,26 @@
         "command": "oracle.modifyPlan",
         "title": "Oracle: Modify Plan"
       }
-    ]
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "oracle-explorer",
+          "title": "Project Oracle",
+          "icon": "assets/logo.svg"
+        }
+      ]
+    },
+    "views": {
+      "oracle-explorer": [
+        {
+          "type": "webview",
+          "id": "oracle.sidebarView",
+          "name": "Oracle Engine",
+          "icon": "assets/logo.svg"
+        }
+      ]
+    }
   },
   "scripts": {
     "build": "tsc",

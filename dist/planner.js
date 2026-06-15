@@ -42,19 +42,24 @@ class Planner {
     constructor(workspaceDir) {
         this.enginePath = path.join(workspaceDir, '.engine');
     }
-    async mutatePlan(newRequirements) {
+    async mutatePlan(tasks) {
         const manifestPath = path.join(this.enginePath, 'manifest.yaml');
         if (!fs.existsSync(manifestPath))
             return;
         const content = fs.readFileSync(manifestPath, 'utf8');
         const manifest = yaml.parse(content);
-        // Append new mutation task to the end
-        manifest.tasks.push({
-            id: `mutated-${Date.now()}`,
-            file: 'unknown',
-            desc: `[MUTATED] ${newRequirements}`,
-            status: 'pending'
-        });
+        const tasksDir = path.join(this.enginePath, 'tasks');
+        if (!fs.existsSync(tasksDir))
+            fs.mkdirSync(tasksDir);
+        for (const task of tasks) {
+            manifest.tasks.push({
+                id: task.id,
+                file: task.file,
+                desc: task.desc,
+                status: 'PENDING'
+            });
+            fs.writeFileSync(path.join(tasksDir, `task-${task.id}.md`), `# Task ${task.id}: ${task.desc}\n\n${task.instruction}`, 'utf8');
+        }
         fs.writeFileSync(manifestPath, yaml.stringify(manifest), 'utf8');
     }
     /**
