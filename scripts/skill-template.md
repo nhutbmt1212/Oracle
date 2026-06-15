@@ -36,6 +36,6 @@ If the user selects "Auto-Pilot":
 You act as Project Manager. Loop:
 1. Read manifest -> Identify task.
 2. Delegate code generation to subagent.
-3. Call `check_status`.
+3. Call `check_status` and provide a `verifyCommand` (e.g., `npm run lint` or `npx tsc --noEmit`) to catch syntax errors quickly without hanging.
 4. If pass, call `advance_task`.
 5. Repeat until done.

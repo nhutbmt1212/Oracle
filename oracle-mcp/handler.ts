@@ -21,7 +21,7 @@ export class OracleMcpHandler {
         }
 
         case 'check_status': {
-          const text = await this.oracle.handleCommand('/check-status');
+          const text = await this.oracle.handleCommand('/check-status', args.verifyCommand || '');
           return { content: [{ type: 'text', text }] };
         }
 

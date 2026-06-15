@@ -38,6 +38,17 @@ export class OracleExtension {
       }
 
       case '/check-status': {
+        const verifyCommand = args[0];
+        
+        if (verifyCommand) {
+          const { execSync } = require('child_process');
+          try {
+            execSync(verifyCommand, { cwd: this.controller['workspaceDir'], stdio: 'pipe' });
+          } catch (error: any) {
+            return `ALERT: Verification Command Failed!\n\nCommand: ${verifyCommand}\nError Output:\n${error.stdout?.toString()}\n${error.stderr?.toString()}`;
+          }
+        }
+
         const diff = await this.watcher.getWorkspaceDiff();
         const curManifest = this.controller.getManifest();
         const curActive = this.controller.getActiveTaskContent(curManifest.meta.currentTaskId);

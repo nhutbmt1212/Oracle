@@ -19,11 +19,12 @@ export const ORACLE_TOOLS: McpTool[] = [
   },
   {
     name: 'check_status',
-    description: 'Check the current workspace diff against the active task spec. Returns ALERT if drift is detected, or "on track" if workspace is aligned.',
+    description: 'Verify if the current project workspace diff strictly adheres to the active task scope. Optionally runs a verification command (like linting or tests).',
     inputSchema: {
       type: 'object',
-      properties: {},
-      required: []
+      properties: {
+        verifyCommand: { type: 'string', description: 'Optional terminal command to check syntax/tests (e.g. "npm run tsc -- --noEmit" or "npm run lint"). Keep it fast.' }
+      }
     }
   },
   {
