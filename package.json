@@ -40,7 +40,6 @@
     "package": "vsce package"
   },
   "dependencies": {
-    "@google/genai": "^2.8.0",
     "simple-git": "^3.24.0",
     "yaml": "^2.4.1"
   },

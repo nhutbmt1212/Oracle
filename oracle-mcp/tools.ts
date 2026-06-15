@@ -1,11 +1,7 @@
 export interface McpTool {
   name: string;
   description: string;
-  inputSchema: {
-    type: 'object';
-    properties: Record<string, { type: string; description: string }>;
-    required?: string[];
-  };
+  inputSchema: any;
 }
 
 export const ORACLE_TOOLS: McpTool[] = [
@@ -43,13 +39,26 @@ export const ORACLE_TOOLS: McpTool[] = [
   },
   {
     name: 'modify_plan',
-    description: 'Provide a brief, high-level requirement. The Oracle Planner AI will automatically break it down into strict, atomic tasks (following TDD), generate detailed markdown files for each task, and append them to manifest.yaml.',
+    description: 'Mutate the active task plan by appending new tasks. Pass an array of fully detailed tasks (broken down atomically with TDD instructions). The IDE AI (you) is responsible for breaking down the user requirement into these tasks before calling this tool.',
     inputSchema: {
       type: 'object',
       properties: {
-        requirement: { type: 'string', description: 'New requirement or blocking task description.' }
+        tasks: {
+          type: 'array',
+          description: 'List of tasks to append',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string', description: 'A unique semantic ID like 2.1' },
+              file: { type: 'string', description: 'The single primary file this task modifies.' },
+              desc: { type: 'string', description: 'Short description.' },
+              instruction: { type: 'string', description: 'Detailed Markdown instruction for the subagent. Must include TDD approach.' }
+            },
+            required: ['id', 'file', 'desc', 'instruction']
+          }
+        }
       },
-      required: ['requirement']
+      required: ['tasks']
     }
   },
   {
