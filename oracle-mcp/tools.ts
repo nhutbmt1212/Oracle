@@ -43,7 +43,7 @@ export const ORACLE_TOOLS: McpTool[] = [
   },
   {
     name: 'modify_plan',
-    description: 'Mutate the active task plan by appending a new requirement or inserting a blocking task. Rewrites .engine/manifest.yaml.',
+    description: 'Provide a brief, high-level requirement. The Oracle Planner AI will automatically break it down into strict, atomic tasks (following TDD), generate detailed markdown files for each task, and append them to manifest.yaml.',
     inputSchema: {
       type: 'object',
       properties: {

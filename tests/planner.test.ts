@@ -1,59 +1,58 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { Planner } from '../src/planner';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as fs from 'fs';
-
-vi.mock('fs', () => ({
-  existsSync: vi.fn().mockReturnValue(true),
-  readFileSync: vi.fn().mockReturnValue('meta:\n  currentTaskId: "1.1"\ntasks:\n  - id: "1.1"\n    status: "pending"'),
-  writeFileSync: vi.fn(),
-  mkdirSync: vi.fn()
-}));
+import * as path from 'path';
+import { Planner } from '../src/planner';
 
 describe('Planner', () => {
+  const testDir = path.join(__dirname, 'temp-planner');
+  const engineDir = path.join(testDir, '.engine');
+  
   beforeEach(() => {
-    vi.clearAllMocks();
+    if (!fs.existsSync(testDir)) fs.mkdirSync(testDir, { recursive: true });
+    if (!fs.existsSync(engineDir)) fs.mkdirSync(engineDir, { recursive: true });
+
+    // Mock manifest
+    fs.writeFileSync(path.join(engineDir, 'manifest.yaml'), `
+meta:
+  name: TestApp
+  currentTaskId: 1.1
+tasks:
+  - id: 1.1
+    file: src/main.ts
+    desc: init
+    status: DONE
+`, 'utf8');
   });
 
-  it('should mutate the plan and rewrite manifest', async () => {
-    const planner = new Planner('/mock/dir');
+  afterEach(() => {
+    fs.rmSync(testDir, { recursive: true, force: true });
+    vi.restoreAllMocks();
+  });
+
+  it('should auto-generate strict plan and create task files without real API key', async () => {
+    // Override env to trigger mock response
+    const originalKey = process.env.ORACLE_AI_KEY;
+    process.env.ORACLE_AI_KEY = 'dummy';
+
+    const planner = new Planner(testDir);
     await planner.mutatePlan('Add auth feature');
-    
-    expect(fs.writeFileSync).toHaveBeenCalled();
-    const callArgs = (fs.writeFileSync as any).mock.calls[0];
-    expect(callArgs[0]).toContain('manifest.yaml');
-    expect(callArgs[1]).toContain('Add auth feature');
-  });
 
-  it('should insert a blocking task BEFORE the current task', async () => {
-    const planner = new Planner('/mock/dir');
-    await planner.insertBlockingTask('1.1', '1.1a', 'Fix DB schema first');
-    
-    const callArgs = (fs.writeFileSync as any).mock.calls[0];
-    expect(callArgs[1]).toContain('1.1a');
-    expect(callArgs[1]).toContain('Fix DB schema first');
-    
-    // 1.1a should appear before 1.1 in the YAML output
-    const yaml = callArgs[1] as string;
-    const idx11a = yaml.indexOf('1.1a');
-    const idx11 = yaml.indexOf('"1.1"');
-    expect(idx11a).toBeLessThan(idx11);
-  });
+    // Verify manifest
+    const manifestContent = fs.readFileSync(path.join(engineDir, 'manifest.yaml'), 'utf8');
+    expect(manifestContent).toContain('Add auth feature');
 
-  it('should shift currentTaskId to the new blocking task', async () => {
-    const planner = new Planner('/mock/dir');
-    await planner.insertBlockingTask('1.1', '1.1a', 'Fix DB schema first');
+    // Verify task files
+    const tasksDir = path.join(engineDir, 'tasks');
+    expect(fs.existsSync(tasksDir)).toBe(true);
 
-    const callArgs = (fs.writeFileSync as any).mock.calls[0];
-    expect(callArgs[1]).toContain('1.1a');
-    // currentTaskId should be updated to the new blocking task
-    expect(callArgs[1]).toContain('currentTaskId');
-  });
+    const files = fs.readdirSync(tasksDir);
+    expect(files.length).toBeGreaterThan(0);
+    expect(files[0]).toMatch(/task-auto-.*\.md/);
 
-  it('should do nothing if target task does not exist', async () => {
-    const planner = new Planner('/mock/dir');
-    await planner.insertBlockingTask('99.99', '99.99a', 'Non-existent task');
-    
-    // writeFileSync should NOT be called
-    expect(fs.writeFileSync).not.toHaveBeenCalled();
+    const taskContent = fs.readFileSync(path.join(tasksDir, files[0]), 'utf8');
+    expect(taskContent).toContain('Implement Add auth feature');
+
+    // Restore env
+    process.env.ORACLE_AI_KEY = originalKey;
   });
 });
