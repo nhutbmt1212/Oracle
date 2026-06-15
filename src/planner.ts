@@ -16,12 +16,48 @@ export class Planner {
     const content = fs.readFileSync(manifestPath, 'utf8');
     const manifest = yaml.parse(content);
 
-    // Mock mutation logic: AI generates new tasks based on requirements
+    // Append new mutation task to the end
     manifest.tasks.push({
       id: `mutated-${Date.now()}`,
       file: 'unknown',
-      desc: `[MUTATED] ${newRequirements}`
+      desc: `[MUTATED] ${newRequirements}`,
+      status: 'pending'
     });
+
+    fs.writeFileSync(manifestPath, yaml.stringify(manifest), 'utf8');
+  }
+
+  /**
+   * Inserts a blocking task immediately before the target task in the DAG.
+   * Shifts currentTaskId to the new blocking task so it runs first.
+   *
+   * @param targetTaskId - ID of the task to insert before
+   * @param newTaskId - ID of the new blocking task
+   * @param desc - Description of the new blocking task
+   */
+  public async insertBlockingTask(targetTaskId: string, newTaskId: string, desc: string): Promise<void> {
+    const manifestPath = path.join(this.enginePath, 'manifest.yaml');
+    if (!fs.existsSync(manifestPath)) return;
+
+    const content = fs.readFileSync(manifestPath, 'utf8');
+    const manifest = yaml.parse(content);
+
+    const targetIndex = manifest.tasks.findIndex((t: any) => t.id === targetTaskId);
+    if (targetIndex === -1) {
+      // Target task not found — no-op
+      return;
+    }
+
+    // Insert the blocking task BEFORE the target task
+    manifest.tasks.splice(targetIndex, 0, {
+      id: newTaskId,
+      file: 'auto-determined',
+      desc: desc,
+      status: 'pending'
+    });
+
+    // Shift current execution pointer to the new blocking task
+    manifest.meta.currentTaskId = newTaskId;
 
     fs.writeFileSync(manifestPath, yaml.stringify(manifest), 'utf8');
   }
