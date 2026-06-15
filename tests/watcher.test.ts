@@ -10,7 +10,9 @@ vi.mock('simple-git', () => {
           return 'diff --git a/main.py b/main.py\n+print("Hello")'; // Python
         }
         return 'diff --git a/index.html b/index.html\n+<div></div>'; // HTML
-      })
+      }),
+      stash: vi.fn().mockResolvedValue(''),
+      stashList: vi.fn().mockResolvedValue({ all: [] })
     }))
   };
 });
