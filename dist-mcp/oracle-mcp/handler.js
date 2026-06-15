@@ -26,6 +26,10 @@ class OracleMcpHandler {
                     const text = await this.oracle.handleCommand('/modify-plan', args.requirement);
                     return { content: [{ type: 'text', text }] };
                 }
+                case 'advance_task': {
+                    const text = await this.oracle.handleCommand('/advance-task', args.summary);
+                    return { content: [{ type: 'text', text }] };
+                }
                 default:
                     return {
                         content: [{ type: 'text', text: `Unknown tool: ${toolName}` }],

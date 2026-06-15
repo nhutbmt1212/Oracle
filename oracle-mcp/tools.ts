@@ -51,5 +51,19 @@ export const ORACLE_TOOLS: McpTool[] = [
       },
       required: ['requirement']
     }
+  },
+  {
+    name: 'advance_task',
+    description: 'Mark the current task as DONE, automatically create a git commit, save context summary, and advance to the next pending task.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        summary: {
+          type: 'string',
+          description: 'A summary of what was accomplished in this task, which will be saved to context for future tasks to read.'
+        }
+      },
+      required: ['summary']
+    }
   }
 ];

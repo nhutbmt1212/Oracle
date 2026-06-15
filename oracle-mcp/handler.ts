@@ -35,6 +35,11 @@ export class OracleMcpHandler {
           return { content: [{ type: 'text', text }] };
         }
 
+        case 'advance_task': {
+          const text = await this.oracle.handleCommand('/advance-task', args.summary);
+          return { content: [{ type: 'text', text }] };
+        }
+
         default:
           return {
             content: [{ type: 'text', text: `Unknown tool: ${toolName}` }],

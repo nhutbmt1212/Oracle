@@ -52,6 +52,21 @@ class OracleExtension {
                 await this.planner.mutatePlan(requirement);
                 return `Plan updated with new requirement: "${requirement}".`;
             }
+            case '/advance-task': {
+                const summary = args[0] || 'No summary provided.';
+                const manifestBefore = this.controller.getManifest();
+                const oldTaskId = manifestBefore.meta.currentTaskId;
+                const nextId = this.controller.advanceTask(summary);
+                if (nextId) {
+                    const activeContent = this.controller.getActiveTaskContent(nextId);
+                    this.rulesManager.updateActiveTaskRules(nextId, activeContent);
+                    return `Advanced from task ${oldTaskId} to task ${nextId}. Snapshot created.`;
+                }
+                else {
+                    this.rulesManager.updateActiveTaskRules('DONE', 'All tasks completed. Congratulations!');
+                    return `Advanced task ${oldTaskId}. No more tasks! Project completed.`;
+                }
+            }
             default:
                 return `Unknown command: ${command}`;
         }

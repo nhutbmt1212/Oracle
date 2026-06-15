@@ -55,7 +55,7 @@ class TaskController {
                 currentTaskId: '1.1'
             },
             tasks: [
-                { id: '1.1', file: 'src/db.ts', desc: 'Initialize Database client' }
+                { id: '1.1', file: 'src/db.ts', desc: 'Initialize Database client', status: 'PENDING' }
             ]
         };
         fs.writeFileSync(path.join(this.enginePath, 'manifest.yaml'), yaml.stringify(manifest), 'utf8');
@@ -71,6 +71,46 @@ class TaskController {
     }
     getActiveTaskContent(taskId) {
         return fs.readFileSync(path.join(this.enginePath, 'tasks', `task-${taskId}.md`), 'utf8');
+    }
+    advanceTask(summary) {
+        const manifest = this.getManifest();
+        const currentId = manifest.meta.currentTaskId;
+        // Mark current as DONE
+        const currentTask = manifest.tasks.find(t => t.id === currentId);
+        if (currentTask)
+            currentTask.status = 'DONE';
+        // Append context
+        const contextPath = path.join(this.enginePath, 'context.md');
+        const timestamp = new Date().toISOString();
+        const contextEntry = `\n## Task ${currentId} Completed (${timestamp})\n${summary}\n`;
+        if (fs.existsSync(contextPath)) {
+            fs.appendFileSync(contextPath, contextEntry, 'utf8');
+        }
+        else {
+            fs.writeFileSync(contextPath, `# Project Context\n${contextEntry}`, 'utf8');
+        }
+        // Git commit (we use child_process for real usage)
+        const { execSync } = require('child_process');
+        try {
+            execSync('git add .', { cwd: this.workspaceDir });
+            execSync(`git commit -m "oracle: complete task ${currentId}"`, { cwd: this.workspaceDir });
+        }
+        catch (e) {
+            // Ignored for tests or if git is not initialized
+        }
+        // Find next task
+        const nextTask = manifest.tasks.find(t => t.status === 'PENDING' || !t.status);
+        if (nextTask) {
+            manifest.meta.currentTaskId = nextTask.id;
+            nextTask.status = 'PENDING';
+            fs.writeFileSync(path.join(this.enginePath, 'manifest.yaml'), yaml.stringify(manifest), 'utf8');
+            // Update rules (mocked for controller alone, typically rulesManager handles this)
+            return nextTask.id;
+        }
+        // No more tasks
+        manifest.meta.currentTaskId = 'DONE';
+        fs.writeFileSync(path.join(this.enginePath, 'manifest.yaml'), yaml.stringify(manifest), 'utf8');
+        return null;
     }
 }
 exports.TaskController = TaskController;
