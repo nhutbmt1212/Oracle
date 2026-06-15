@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import pkg from '../package.json';
 
 describe('package.json VS Code Extension Fields', () => {
@@ -24,5 +24,36 @@ describe('package.json VS Code Extension Fields', () => {
 
   it('should set main to the compiled activate entry point', () => {
     expect((pkg as any).main).toBe('./dist/activate.js');
+  });
+});
+
+// ─── VS Code activate() command registration ───────────────────────────────
+
+vi.mock('vscode', () => ({
+  window: {
+    showInformationMessage: vi.fn(),
+    showErrorMessage: vi.fn(),
+    showInputBox: vi.fn().mockResolvedValue('My App')
+  },
+  commands: {
+    registerCommand: vi.fn((_id: string, _handler: () => void) => ({ dispose: vi.fn() }))
+  },
+  workspace: {
+    workspaceFolders: [{ uri: { fsPath: 'D:/GuildeCode' } }]
+  }
+}));
+
+describe('activate() command registration', () => {
+  it('should register all 4 oracle commands on activate', async () => {
+    const vscode = await import('vscode');
+    const { activate } = await import('../src/activate');
+
+    const mockContext = { subscriptions: [] as any[] };
+    await activate(mockContext as any);
+
+    expect(vscode.commands.registerCommand).toHaveBeenCalledWith('oracle.initProject', expect.any(Function));
+    expect(vscode.commands.registerCommand).toHaveBeenCalledWith('oracle.checkStatus', expect.any(Function));
+    expect(vscode.commands.registerCommand).toHaveBeenCalledWith('oracle.revertTask', expect.any(Function));
+    expect(vscode.commands.registerCommand).toHaveBeenCalledWith('oracle.modifyPlan', expect.any(Function));
   });
 });
