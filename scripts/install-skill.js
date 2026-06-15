@@ -64,5 +64,31 @@ const targetPath = path.join(skillDir, 'SKILL.md');
 fs.writeFileSync(targetPath, skillContent, 'utf8');
 
 console.log(`✅ Success! Project Oracle skill installed and MCP Server configured.`);
+
+// 6. Bundle Superpowers Skills
+const superpowersDir = path.join(__dirname, 'superpowers');
+if (fs.existsSync(superpowersDir)) {
+  console.log('📦 Bundling Superpowers skills...');
+  const skillsToInstall = fs.readdirSync(superpowersDir);
+  for (const skillName of skillsToInstall) {
+    const sourceSkillDir = path.join(superpowersDir, skillName);
+    const destSkillDir = path.join(geminiDir, 'config', 'skills', skillName);
+    
+    // Check if it is a directory
+    if (fs.statSync(sourceSkillDir).isDirectory()) {
+      if (!fs.existsSync(destSkillDir)) {
+        fs.mkdirSync(destSkillDir, { recursive: true });
+      }
+      // Simple copy for SKILL.md inside
+      const sourceFile = path.join(sourceSkillDir, 'SKILL.md');
+      const destFile = path.join(destSkillDir, 'SKILL.md');
+      if (fs.existsSync(sourceFile)) {
+        fs.copyFileSync(sourceFile, destFile);
+        console.log(`   - Installed: ${skillName}`);
+      }
+    }
+  }
+}
+
 console.log(`📂 Location: ${targetPath}`);
 console.log(`🚀 You can now type '@oracle' in Antigravity IDE without needing PowerShell!`);

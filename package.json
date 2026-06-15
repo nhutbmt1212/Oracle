@@ -12,6 +12,11 @@
     "onCommand:oracle.checkStatus",
     "onCommand:oracle.revertTask",
     "onCommand:oracle.modifyPlan",
+    "onCommand:oracle.advanceTask",
+    "onCommand:oracle.brainstormPlan",
+    "onCommand:oracle.autoPilot",
+    "onCommand:oracle.installSkill",
+    "onCommand:oracle.uninstallSkill",
     "onView:oracle.sidebarView"
   ],
   "main": "./dist/activate.js",
@@ -32,6 +37,26 @@
       {
         "command": "oracle.modifyPlan",
         "title": "Oracle: Modify Plan"
+      },
+      {
+        "command": "oracle.advanceTask",
+        "title": "Oracle: Advance Task"
+      },
+      {
+        "command": "oracle.brainstormPlan",
+        "title": "Oracle: Brainstorm Plan"
+      },
+      {
+        "command": "oracle.autoPilot",
+        "title": "Oracle: Auto-Pilot"
+      },
+      {
+        "command": "oracle.installSkill",
+        "title": "Oracle: Install Skills"
+      },
+      {
+        "command": "oracle.uninstallSkill",
+        "title": "Oracle: Uninstall Skills"
       }
     ],
     "viewsContainers": {

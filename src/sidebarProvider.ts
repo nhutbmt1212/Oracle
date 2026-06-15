@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as yaml from 'yaml';
+import * as os from 'os';
 
 export class SidebarProvider implements vscode.WebviewViewProvider {
   constructor(private readonly _extensionUri: vscode.Uri) {}
@@ -39,9 +40,14 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     });
   }
 
-  private _getHtmlForWebview(webview: vscode.Webview) {
+  private _getHtmlForWebview(webview: vscode.Webview): string {
     const workspaceFolders = vscode.workspace.workspaceFolders;
     let manifestData = null;
+
+    // Check if skills are installed
+    const geminiDir = path.join(os.homedir(), '.gemini');
+    const oracleSkillDir = path.join(geminiDir, 'config', 'skills', 'oracle');
+    const isSkillInstalled = fs.existsSync(oracleSkillDir);
 
     if (workspaceFolders) {
       const manifestPath = path.join(workspaceFolders[0].uri.fsPath, '.engine', 'manifest.yaml');
@@ -140,11 +146,25 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     <div><strong>Active Task:</strong> <span style="color:var(--oracle-green)">${currentTask}</span></div>
   </div>
 
-  <button class="btn" onclick="sendCommand('oracle.initProject')">Init Project</button>
+  <div style="margin-bottom: 20px;">
+    ${!isSkillInstalled ? `
+      <button class="btn" style="background:var(--vscode-button-hoverBackground)" onclick="sendCommand('oracle.installSkill')">🚀 Install Oracle Skills</button>
+    ` : `
+      <button class="btn" style="background:#e06c75; color: white" onclick="sendCommand('oracle.uninstallSkill')">🗑️ Uninstall Skills</button>
+    `}
+  </div>
+
+  ${!isInitialized ? `
+    <button class="btn" onclick="sendCommand('oracle.initProject')">Init Project</button>
+  ` : ''}
+  
   ${isInitialized ? `
-    <button class="btn" onclick="sendCommand('oracle.modifyPlan')">Modify Plan</button>
     <button class="btn" onclick="sendCommand('oracle.checkStatus')">Check Status</button>
+    <button class="btn" onclick="sendCommand('oracle.brainstormPlan')">Brainstorm Plan</button>
+    <button class="btn" onclick="sendCommand('oracle.modifyPlan')">Add Quick Task</button>
     <button class="btn" onclick="sendCommand('oracle.revertTask')">Revert Task</button>
+    <button class="btn" onclick="sendCommand('oracle.advanceTask')">Advance Task</button>
+    <button class="btn" onclick="sendCommand('oracle.autoPilot')">Auto-Pilot</button>
     <button class="btn" onclick="sendCommand('workbench.action.webview.reloadWebviewAction')">Refresh UI</button>
   ` : ''}
 

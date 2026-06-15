@@ -26,6 +26,11 @@ export class TaskController {
   }
 
   public init(appName: string, techStack: string): void {
+    const manifestPath = path.join(this.enginePath, 'manifest.yaml');
+    if (fs.existsSync(manifestPath)) {
+      throw new Error('Oracle is already initialized in this workspace. Please use Modify Plan instead of initializing again to avoid data loss.');
+    }
+
     // Auto-init git for non-tech users
     const gitPath = path.join(this.workspaceDir, '.git');
     if (!fs.existsSync(gitPath)) {

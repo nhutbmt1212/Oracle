@@ -13,10 +13,27 @@ if (fs.existsSync(skillDir)) {
     console.log('The @oracle command will no longer be available in Antigravity IDE.');
   } catch (e) {
     console.error('❌ Error: Failed to remove the skill directory.', e);
-    process.exit(1);
   }
 } else {
   console.log('ℹ️ Project Oracle skill is not currently installed. Nothing to remove.');
+}
+
+// 2. Remove Bundled Superpowers
+const superpowersDir = path.join(__dirname, 'superpowers');
+if (fs.existsSync(superpowersDir)) {
+  console.log('🗑️ Uninstalling Superpowers skills...');
+  const skillsToRemove = fs.readdirSync(superpowersDir);
+  for (const skillName of skillsToRemove) {
+    const destSkillDir = path.join(os.homedir(), '.gemini', 'config', 'skills', skillName);
+    if (fs.existsSync(destSkillDir)) {
+      try {
+        fs.rmSync(destSkillDir, { recursive: true, force: true });
+        console.log(`   - Uninstalled: ${skillName}`);
+      } catch (e) {
+        console.error(`   - Failed to uninstall ${skillName}`, e);
+      }
+    }
+  }
 }
 
 const mcpConfigPath = path.join(os.homedir(), '.gemini', 'config', 'mcp_config.json');
