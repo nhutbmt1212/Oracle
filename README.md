@@ -50,6 +50,11 @@ To build production-ready applications, Oracle enforces a 5-layer system:
 4. **PLAN (manifest.yaml & tasks)**: Breaks everything down into atomic tasks.
 5. **QA (check_status)**: Validates code scopes and dependencies.
 
+## ⚡ Zero-Token Cross-Session Memory
+Tired of pasting long prompts when you reopen your IDE the next day?
+Oracle automatically injects the active project state (from `SPEC.md`, `ARCHITECTURE.md`, and task summaries) directly into the IDE's internal `.gemini/rules.md`. 
+**When you start a new session, the AI instantly catches up on the entire project context without consuming thousands of context tokens.**
+
 ## 📁 System Architecture
 
 - `.engine/SPEC.md`: Product rules and User flows.

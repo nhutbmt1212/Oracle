@@ -50,6 +50,11 @@ Nếu bạn muốn ngồi lại và xem phép thuật xảy ra:
 4. **PLAN (manifest.yaml & tasks)**: Băm nhỏ dự án thành các tác vụ độc lập (Atomic Tasks).
 5. **QA (check_status)**: Quản lý chất lượng, chặn sai lệch scope.
 
+## ⚡ Bộ nhớ Xuyên Phiên (Catchup tốn 0 token)
+Bạn chán ngán cảnh phải copy/paste lại hàng tá yêu cầu khi mở lại dự án vào hôm sau?
+Oracle tự động thu thập trạng thái dự án (từ `SPEC.md`, `ARCHITECTURE.md` và tóm tắt task) nhồi thẳng vào file hệ thống `.gemini/rules.md`.
+**Ngay khi bạn mở một phiên chat mới, AI (tôi) ngay lập tức bắt nhịp toàn bộ dự án mà không hề "cắn" hàng ngàn token bộ nhớ.**
+
 ## 📁 Kiến Trúc Hệ Thống
 
 - `.engine/SPEC.md`: Chứa các quy tắc nghiệp vụ lõi.

@@ -33,10 +33,36 @@ const serverPath = path.join(__dirname, '..', 'dist-mcp', 'oracle-mcp', 'server.
 const escapedServerPath = serverPath.replace(/\\/g, '\\\\');
 skillContent = skillContent.replace(/\{\{SERVER_PATH\}\}/g, serverPath);
 
-// 4. Write the final SKILL.md
+// 4. Update mcp_config.json to register the MCP server natively
+const mcpConfigPath = path.join(geminiDir, 'config', 'mcp_config.json');
+let mcpConfig = { mcpServers: {} };
+
+if (fs.existsSync(mcpConfigPath)) {
+  try {
+    mcpConfig = JSON.parse(fs.readFileSync(mcpConfigPath, 'utf8'));
+  } catch (e) {
+    console.warn('⚠️ Warning: mcp_config.json is corrupted or unreadable. A new one will be created.');
+  }
+}
+
+if (!mcpConfig.mcpServers) {
+  mcpConfig.mcpServers = {};
+}
+
+// We do NOT pass the workspace directory as an argument.
+// The IDE will launch the server with the active workspace as the Current Working Directory (cwd).
+mcpConfig.mcpServers['oracle'] = {
+  command: "node",
+  args: [serverPath],
+  env: {}
+};
+
+fs.writeFileSync(mcpConfigPath, JSON.stringify(mcpConfig, null, 2), 'utf8');
+
+// 5. Write the final SKILL.md
 const targetPath = path.join(skillDir, 'SKILL.md');
 fs.writeFileSync(targetPath, skillContent, 'utf8');
 
-console.log(`✅ Success! Project Oracle skill installed.`);
+console.log(`✅ Success! Project Oracle skill installed and MCP Server configured.`);
 console.log(`📂 Location: ${targetPath}`);
-console.log(`🚀 You can now type '@oracle' in Antigravity IDE!`);
+console.log(`🚀 You can now type '@oracle' in Antigravity IDE without needing PowerShell!`);

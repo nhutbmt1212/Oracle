@@ -18,3 +18,17 @@ if (fs.existsSync(skillDir)) {
 } else {
   console.log('ℹ️ Project Oracle skill is not currently installed. Nothing to remove.');
 }
+
+const mcpConfigPath = path.join(os.homedir(), '.gemini', 'config', 'mcp_config.json');
+if (fs.existsSync(mcpConfigPath)) {
+  try {
+    const mcpConfig = JSON.parse(fs.readFileSync(mcpConfigPath, 'utf8'));
+    if (mcpConfig.mcpServers && mcpConfig.mcpServers['oracle']) {
+      delete mcpConfig.mcpServers['oracle'];
+      fs.writeFileSync(mcpConfigPath, JSON.stringify(mcpConfig, null, 2), 'utf8');
+      console.log('✅ Success! Oracle MCP Server removed from Antigravity IDE config.');
+    }
+  } catch (e) {
+    console.error('❌ Error: Failed to update mcp_config.json.', e);
+  }
+}
