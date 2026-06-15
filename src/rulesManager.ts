@@ -17,8 +17,11 @@ export class RulesManager {
     
 **Current Task ID**: ${taskId}
 
-## Development Constraints
-You are ONLY allowed to work on the files and requirements specified in this specific task. Do not implement future features.
+## Development Constraints & Quality Control
+1. **Scope Strictness**: You are ONLY allowed to work on the files and requirements specified in this specific task. Do not implement future features.
+2. **Clean Code**: Write production-ready code. Use clear, descriptive variable names, follow SOLID principles, avoid magic numbers, and do not leave unused variables or messy console.logs.
+3. **Plan Adherence**: Before concluding your work, double-check that your implementation perfectly satisfies EVERY requirement in the Task Instruction.
+4. **Self-Verification**: You must actively prevent syntax errors. If working with TypeScript or compiled languages, ensure types are correct and no linting errors are introduced.
 
 # Task ${taskId}:
 ${taskContent}
