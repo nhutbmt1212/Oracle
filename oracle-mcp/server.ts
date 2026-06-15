@@ -24,7 +24,7 @@ export async function processMessage(request: JsonRpcRequest, workspaceDir: stri
         ...base,
         result: {
           protocolVersion: '2024-11-05',
-          serverInfo: { name: 'OracleMCP', version: '1.0.0' },
+          serverInfo: { name: 'oracle', version: '1.0.0' },
           capabilities: { tools: {} }
         }
       };
@@ -65,13 +65,6 @@ export async function processMessage(request: JsonRpcRequest, workspaceDir: stri
 
 async function main() {
   const workspaceDir = process.argv[2] || process.cwd();
-
-  // Send initialized notification
-  process.stdout.write(JSON.stringify({
-    jsonrpc: '2.0',
-    method: 'notifications/initialized',
-    params: {}
-  }) + '\n');
 
   let buffer = '';
   process.stdin.setEncoding('utf8');
