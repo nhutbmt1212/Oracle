@@ -52,9 +52,10 @@ describe('OracleExtension handleCommand', () => {
 
   it('should handle /modify-plan command', async () => {
     const ext = new OracleExtension('/mock');
-    const result = await ext.handleCommand('/modify-plan', 'Add auth');
+    const tasks = [{ id: '1.2', file: 'auth.ts', desc: 'Add auth', instruction: 'do auth' }];
+    const result = await ext.handleCommand('/modify-plan', JSON.stringify(tasks));
     expect(result).toContain('updated');
-    expect(result).toContain('Add auth');
+    expect(result).toContain('1');
   });
 
   it('should return unknown command message for unknown inputs', async () => {

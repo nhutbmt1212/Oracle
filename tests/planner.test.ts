@@ -29,13 +29,16 @@ tasks:
     vi.restoreAllMocks();
   });
 
-  it('should auto-generate strict plan and create task files without real API key', async () => {
-    // Override env to trigger mock response
-    const originalKey = process.env.ORACLE_AI_KEY;
-    process.env.ORACLE_AI_KEY = 'dummy';
-
+  it('should create task files from task objects', async () => {
     const planner = new Planner(testDir);
-    await planner.mutatePlan('Add auth feature');
+    await planner.mutatePlan([
+      {
+        id: 'auto-123',
+        file: 'src/auth.ts',
+        desc: 'Add auth feature',
+        instruction: 'Implement auth with unit tests.'
+      }
+    ]);
 
     // Verify manifest
     const manifestContent = fs.readFileSync(path.join(engineDir, 'manifest.yaml'), 'utf8');
@@ -50,9 +53,6 @@ tasks:
     expect(files[0]).toMatch(/task-auto-.*\.md/);
 
     const taskContent = fs.readFileSync(path.join(tasksDir, files[0]), 'utf8');
-    expect(taskContent).toContain('Implement Add auth feature');
-
-    // Restore env
-    process.env.ORACLE_AI_KEY = originalKey;
+    expect(taskContent).toContain('Implement auth with unit tests');
   });
 });

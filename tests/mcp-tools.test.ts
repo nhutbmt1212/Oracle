@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { ORACLE_TOOLS } from '../oracle-mcp/tools';
 
 describe('Oracle MCP Tool Definitions', () => {
-  it('should have exactly 4 tools', () => {
-    expect(ORACLE_TOOLS).toHaveLength(4);
+  it('should have exactly 5 tools', () => {
+    expect(ORACLE_TOOLS).toHaveLength(5);
   });
 
   it('should contain init_project tool with projectName required', () => {
@@ -25,9 +25,9 @@ describe('Oracle MCP Tool Definitions', () => {
     expect(tool!.inputSchema.required).toContain('taskId');
   });
 
-  it('should contain modify_plan tool with requirement required', () => {
+  it('should contain modify_plan tool with tasks required', () => {
     const tool = ORACLE_TOOLS.find(t => t.name === 'modify_plan');
     expect(tool).toBeDefined();
-    expect(tool!.inputSchema.required).toContain('requirement');
+    expect(tool!.inputSchema.required).toContain('tasks');
   });
 });

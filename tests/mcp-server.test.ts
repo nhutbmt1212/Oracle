@@ -16,7 +16,7 @@ describe('MCP Server JSON-RPC Protocol', () => {
   it('should respond to initialize request', async () => {
     const request = { jsonrpc: '2.0' as const, id: 1, method: 'initialize', params: {} };
     const response = await processMessage(request, '/mock/workspace');
-    expect(response.result.serverInfo.name).toBe('OracleMCP');
+    expect(response.result.serverInfo.name).toBe('oracle');
     expect(response.result.capabilities.tools).toBeDefined();
   });
 
