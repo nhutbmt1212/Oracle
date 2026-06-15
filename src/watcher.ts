@@ -16,7 +16,14 @@ export class Watcher {
       // Get unstaged and staged diffs combined for all file types
       const diff = await this.git.diff();
       const diffCached = await this.git.diff(['--cached']);
-      return `${diff}\n${diffCached}`.trim();
+      const status = await this.git.status();
+
+      let untrackedStr = '';
+      if (status.not_added && status.not_added.length > 0) {
+        untrackedStr = `\nUntracked files:\n${status.not_added.join('\n')}`;
+      }
+
+      return `${diff}\n${diffCached}${untrackedStr}`.trim();
     } catch (err) {
       return `Failed to fetch diff: ${(err as Error).message}`;
     }

@@ -12,7 +12,8 @@ vi.mock('simple-git', () => {
         return 'diff --git a/index.html b/index.html\n+<div></div>'; // HTML
       }),
       stash: vi.fn().mockResolvedValue(''),
-      stashList: vi.fn().mockResolvedValue({ all: [] })
+      stashList: vi.fn().mockResolvedValue({ all: [] }),
+      status: vi.fn().mockResolvedValue({ not_added: ['new_untracked.ts'] })
     }))
   };
 });
@@ -40,5 +41,11 @@ describe('Watcher', () => {
     await watcher.rollback('test-task');
     // Verify stash apply or checkout behavior if possible through mocks
     expect(true).toBe(true);
+  });
+
+  it('should include untracked files in the workspace diff', async () => {
+    const watcher = new Watcher(__dirname);
+    const diff = await watcher.getWorkspaceDiff();
+    expect(diff).toContain('new_untracked.ts');
   });
 });
