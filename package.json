@@ -38,7 +38,8 @@
     "build": "tsc",
     "test": "vitest run",
     "package": "vsce package",
-    "install-skill": "node scripts/install-skill.js"
+    "install-skill": "node scripts/install-skill.js",
+    "uninstall-skill": "node scripts/uninstall-skill.js"
   },
   "dependencies": {
     "simple-git": "^3.24.0",
