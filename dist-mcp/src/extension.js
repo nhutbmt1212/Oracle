@@ -57,13 +57,19 @@ class OracleExtension {
                 const manifestBefore = this.controller.getManifest();
                 const oldTaskId = manifestBefore.meta.currentTaskId;
                 const nextId = this.controller.advanceTask(summary);
+                const fs = require('fs');
+                const path = require('path');
+                let contextContent = '';
+                const contextPath = path.join(this.controller['enginePath'], 'context.md');
+                if (fs.existsSync(contextPath))
+                    contextContent = fs.readFileSync(contextPath, 'utf8');
                 if (nextId) {
                     const activeContent = this.controller.getActiveTaskContent(nextId);
-                    this.rulesManager.updateActiveTaskRules(nextId, activeContent);
+                    this.rulesManager.updateActiveTaskRules(nextId, activeContent, contextContent);
                     return `Advanced from task ${oldTaskId} to task ${nextId}. Snapshot created.`;
                 }
                 else {
-                    this.rulesManager.updateActiveTaskRules('DONE', 'All tasks completed. Congratulations!');
+                    this.rulesManager.updateActiveTaskRules('DONE', 'All tasks completed. Congratulations!', contextContent);
                     return `Advanced task ${oldTaskId}. No more tasks! Project completed.`;
                 }
             }

@@ -95,6 +95,18 @@ export class TaskController {
 
     // Find next task
     const nextTask = manifest.tasks.find(t => t.status === 'PENDING' || !t.status);
+    
+    // Render STATUS.md
+    let statusMd = `# Project Status: ${manifest.meta.name}\n\n`;
+    statusMd += `**Tech Stack**: ${manifest.meta.techStack}\n`;
+    statusMd += `**Current Task**: ${nextTask ? nextTask.id : 'DONE'}\n\n`;
+    statusMd += `## Tasks\n`;
+    for (const t of manifest.tasks) {
+      const mark = t.status === 'DONE' ? '[x]' : (t.id === (nextTask?.id) ? '[/]' : '[ ]');
+      statusMd += `- ${mark} **Task ${t.id}**: ${t.desc} (\`${t.file}\`)\n`;
+    }
+    fs.writeFileSync(path.join(this.workspaceDir, 'STATUS.md'), statusMd, 'utf8');
+
     if (nextTask) {
       manifest.meta.currentTaskId = nextTask.id;
       nextTask.status = 'PENDING';
