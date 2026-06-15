@@ -6,42 +6,46 @@ export interface McpToolResult {
 }
 
 export class OracleMcpHandler {
-  private oracle: OracleExtension;
+  private fallbackDir: string;
 
-  constructor(workspaceDir: string) {
-    this.oracle = new OracleExtension(workspaceDir);
+  constructor(fallbackDir: string) {
+    this.fallbackDir = fallbackDir;
   }
 
-  public async callTool(toolName: string, args: Record<string, string>): Promise<McpToolResult> {
+  public async callTool(toolName: string, args: Record<string, any>): Promise<McpToolResult> {
+    // workspaceDir passed by AI per-call takes priority; fallback to server CWD
+    const workspaceDir: string = args.workspaceDir || this.fallbackDir;
+    const oracle = new OracleExtension(workspaceDir);
+
     try {
       switch (toolName) {
         case 'init_project': {
-          const text = await this.oracle.handleCommand('/init-project', args.projectName, args.techStack || 'NodeJS');
+          const text = await oracle.handleCommand('/init-project', args.projectName, args.techStack || 'NodeJS');
           return { content: [{ type: 'text', text }] };
         }
 
         case 'check_status': {
-          const text = await this.oracle.handleCommand('/check-status', args.verifyCommand || '');
+          const text = await oracle.handleCommand('/check-status', args.verifyCommand || '');
           return { content: [{ type: 'text', text }] };
         }
 
         case 'revert_task': {
-          const text = await this.oracle.handleCommand('/revert-task', args.taskId);
+          const text = await oracle.handleCommand('/revert-task', args.taskId);
           return { content: [{ type: 'text', text }] };
         }
 
         case 'modify_plan': {
-          const text = await this.oracle.handleCommand('/modify-plan', JSON.stringify(args.tasks));
+          const text = await oracle.handleCommand('/modify-plan', JSON.stringify(args.tasks));
           return { content: [{ type: 'text', text }] };
         }
 
         case 'update_blueprint': {
-          const text = await this.oracle.handleCommand('/update-blueprint', args.specContent, args.archContent);
+          const text = await oracle.handleCommand('/update-blueprint', args.specContent, args.archContent);
           return { content: [{ type: 'text', text }] };
         }
 
         case 'advance_task': {
-          const text = await this.oracle.handleCommand('/advance-task', args.summary);
+          const text = await oracle.handleCommand('/advance-task', args.summary);
           return { content: [{ type: 'text', text }] };
         }
 

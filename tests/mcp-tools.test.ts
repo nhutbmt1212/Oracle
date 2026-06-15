@@ -13,10 +13,10 @@ describe('Oracle MCP Tool Definitions', () => {
     expect(tool!.inputSchema.required).toContain('projectName');
   });
 
-  it('should contain check_status tool with no required params', () => {
+  it('should contain check_status tool with workspaceDir required', () => {
     const tool = ORACLE_TOOLS.find(t => t.name === 'check_status');
     expect(tool).toBeDefined();
-    expect(tool!.inputSchema.required ?? []).toHaveLength(0);
+    expect(tool!.inputSchema.required).toContain('workspaceDir');
   });
 
   it('should contain revert_task tool with taskId required', () => {
