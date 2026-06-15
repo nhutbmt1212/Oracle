@@ -1,0 +1,77 @@
+import { describe, it, expect, vi } from 'vitest';
+import { OracleExtension } from '../src/extension';
+
+vi.mock('../src/controller', () => ({
+  TaskController: vi.fn().mockImplementation(() => ({
+    init: vi.fn(),
+    getManifest: vi.fn().mockReturnValue({ meta: { currentTaskId: '1.1' }, tasks: [] }),
+    getActiveTaskContent: vi.fn().mockReturnValue('Modify src/db.ts')
+  }))
+}));
+vi.mock('../src/watcher', () => ({
+  Watcher: vi.fn().mockImplementation(() => ({
+    getWorkspaceDiff: vi.fn().mockResolvedValue('diff --git a/src/db.ts b/src/db.ts\n+const x=1;'),
+    rollback: vi.fn().mockResolvedValue(undefined)
+  }))
+}));
+vi.mock('../src/rulesManager', () => ({
+  RulesManager: vi.fn().mockImplementation(() => ({
+    updateActiveTaskRules: vi.fn()
+  }))
+}));
+vi.mock('../src/analyst', () => ({
+  AnalystAI: vi.fn().mockImplementation(() => ({
+    validateDiffReal: vi.fn().mockResolvedValue({ valid: true })
+  }))
+}));
+vi.mock('../src/planner', () => ({
+  Planner: vi.fn().mockImplementation(() => ({
+    mutatePlan: vi.fn().mockResolvedValue(undefined)
+  }))
+}));
+
+describe('OracleExtension handleCommand', () => {
+  it('should handle /init-project command', async () => {
+    const ext = new OracleExtension('/mock');
+    const result = await ext.handleCommand('/init-project', 'MyApp', 'NodeJS');
+    expect(result).toContain('initialized');
+  });
+
+  it('should handle /check-status command', async () => {
+    const ext = new OracleExtension('/mock');
+    const result = await ext.handleCommand('/check-status');
+    expect(result).toContain('1.1');
+  });
+
+  it('should handle /revert-task command', async () => {
+    const ext = new OracleExtension('/mock');
+    const result = await ext.handleCommand('/revert-task', '1.1');
+    expect(result).toContain('1.1');
+    expect(result).toContain('Reverted');
+  });
+
+  it('should handle /modify-plan command', async () => {
+    const ext = new OracleExtension('/mock');
+    const result = await ext.handleCommand('/modify-plan', 'Add auth');
+    expect(result).toContain('updated');
+    expect(result).toContain('Add auth');
+  });
+
+  it('should return unknown command message for unknown inputs', async () => {
+    const ext = new OracleExtension('/mock');
+    const result = await ext.handleCommand('/unknown-cmd');
+    expect(result).toContain('Unknown command');
+  });
+
+  it('should return ALERT when /revert-task has no task ID', async () => {
+    const ext = new OracleExtension('/mock');
+    const result = await ext.handleCommand('/revert-task');
+    expect(result).toContain('ALERT');
+  });
+
+  it('should return ALERT when /modify-plan has no requirement', async () => {
+    const ext = new OracleExtension('/mock');
+    const result = await ext.handleCommand('/modify-plan');
+    expect(result).toContain('ALERT');
+  });
+});
