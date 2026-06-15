@@ -1,0 +1,19 @@
+{
+  "name": "project-oracle",
+  "version": "1.0.0",
+  "description": "AI-guided project management engine",
+  "main": "dist/extension.js",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "simple-git": "^3.24.0",
+    "yaml": "^2.4.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "typescript": "^5.3.3",
+    "vitest": "^1.2.0"
+  }
+}
