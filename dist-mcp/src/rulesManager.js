@@ -45,19 +45,19 @@ class RulesManager {
         if (!fs.existsSync(this.rulesDir)) {
             fs.mkdirSync(this.rulesDir, { recursive: true });
         }
-        const rules = `# Active Project Oracle Task
-    
-**Current Task ID**: ${taskId}
+        const rules = `# Oracle Task: ${taskId}
 
-## Development Constraints
-You are ONLY allowed to work on the files and requirements specified in this specific task. Do not implement future features.
+[RULES]
+1. SCOPE: ONLY modify allowed files. Do NOT leak scope.
+2. CLEAN: SOLID, clear names, no magic nums, no console.logs.
+3. MATCH: 100% adherence to Instruction.
+4. PRE-CHECK: Verify syntax & types before check_status.
 
-# Task ${taskId}:
+# Instruction
 ${taskContent}
-
-${specContent ? `\n---\n${specContent}` : ''}
-${archContent ? `\n---\n${archContent}` : ''}
-${contextContent ? `\n---\n# Project Context History\n${contextContent}` : ''}
+${specContent ? `\n# SPEC\n${specContent}` : ''}
+${archContent ? `\n# ARCH\n${archContent}` : ''}
+${contextContent ? `\n# HIST\n${contextContent}` : ''}
 `;
         fs.writeFileSync(path.join(this.rulesDir, 'rules.md'), rules, 'utf8');
     }

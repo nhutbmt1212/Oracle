@@ -4,6 +4,11 @@ exports.processMessage = processMessage;
 const tools_1 = require("./tools");
 const handler_1 = require("./handler");
 async function processMessage(request, workspaceDir) {
+    const isNotification = request.id === undefined;
+    // If it's a notification, we MUST NOT reply.
+    if (isNotification) {
+        return null;
+    }
     const base = { jsonrpc: '2.0', id: request.id };
     switch (request.method) {
         case 'initialize':
@@ -15,9 +20,6 @@ async function processMessage(request, workspaceDir) {
                     capabilities: { tools: {} }
                 }
             };
-        case 'initialized':
-            // Notification — no response needed but return empty ok
-            return { ...base, result: {} };
         case 'tools/list':
             return {
                 ...base,
@@ -31,8 +33,9 @@ async function processMessage(request, workspaceDir) {
             };
         case 'tools/call': {
             const handler = new handler_1.OracleMcpHandler(workspaceDir);
-            const toolName = request.params.name;
-            const toolArgs = request.params.arguments ?? {};
+            const params = request.params || {};
+            const toolName = params.name;
+            const toolArgs = params.arguments ?? {};
             const toolResult = await handler.callTool(toolName, toolArgs);
             return { ...base, result: toolResult };
         }
@@ -58,7 +61,9 @@ async function main() {
             try {
                 const request = JSON.parse(line);
                 const response = await processMessage(request, workspaceDir);
-                process.stdout.write(JSON.stringify(response) + '\n');
+                if (response !== null) {
+                    process.stdout.write(JSON.stringify(response) + '\n');
+                }
             }
             catch {
                 process.stdout.write(JSON.stringify({

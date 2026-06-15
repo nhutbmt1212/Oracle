@@ -80,13 +80,14 @@
     }
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && tsc -p oracle-mcp/tsconfig.json",
     "test": "vitest run",
     "package": "vsce package",
     "install-skill": "node scripts/install-skill.js",
     "uninstall-skill": "node scripts/uninstall-skill.js"
   },
   "dependencies": {
+    "ajv": "^8.20.0",
     "simple-git": "^3.24.0",
     "yaml": "^2.4.1"
   },

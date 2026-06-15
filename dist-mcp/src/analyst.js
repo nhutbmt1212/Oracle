@@ -38,7 +38,7 @@ class AnalystAI {
             if (!isAllowed) {
                 return {
                     valid: false,
-                    reason: `Workspace drift detected: Modified file '${file}' is not permitted under the active task constraints.`
+                    reason: `Workspace drift detected: Modified file '${file}' is not permitted under the active task constraints. Fix this, OR if intentional, call modify_plan to officially add this file to the task scope.`
                 };
             }
         }
@@ -47,6 +47,19 @@ class AnalystAI {
     async validateDiffReal(diff, taskInstructions) {
         // Placeholder to execute real LLM check when integrated with IDE API key
         return this.validateDiffMock(diff, taskInstructions);
+    }
+    async summarizeContext(contextContent) {
+        const chunks = contextContent.split('\n## Task ');
+        if (chunks.length <= 4) {
+            // 1 header chunk + up to 3 task chunks -> no need to summarize
+            return contextContent;
+        }
+        const header = chunks[0];
+        const recentTasks = chunks.slice(-3);
+        // In a real implementation, we would pass chunks.slice(1, -3) to an LLM to generate a summary.
+        // For now, we just insert a placeholder summary.
+        const summaryBlock = '\n[SUMMARIZED OLD TASKS]\nOlder tasks have been completed and archived to save context.\n';
+        return header + summaryBlock + '\n## Task ' + recentTasks.join('\n## Task ');
     }
 }
 exports.AnalystAI = AnalystAI;

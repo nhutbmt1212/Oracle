@@ -36,9 +36,12 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.activate = activate;
 exports.deactivate = deactivate;
 const vscode = __importStar(require("vscode"));
+const path = __importStar(require("path"));
 const extension_1 = require("./extension");
 const watcher_1 = require("./watcher");
 const planner_1 = require("./planner");
+const sidebarProvider_1 = require("./sidebarProvider");
+const child_process_1 = require("child_process");
 let oracle;
 async function activate(context) {
     const workspaceDir = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
@@ -49,46 +52,73 @@ async function activate(context) {
     oracle = new extension_1.OracleExtension(workspaceDir);
     const watcher = new watcher_1.Watcher(workspaceDir);
     const planner = new planner_1.Planner(workspaceDir);
-    // oracle.initProject → /init-project
-    const initCmd = vscode.commands.registerCommand('oracle.initProject', async () => {
-        const appName = (await vscode.window.showInputBox({ prompt: 'Project name?' })) ?? 'App';
-        const tech = (await vscode.window.showInputBox({ prompt: 'Tech stack? (e.g. NodeJS, Python)' })) ?? 'NodeJS';
-        const result = await oracle.handleCommand('/init-project', appName, tech);
-        vscode.window.showInformationMessage(`Oracle: ${result}`);
-    });
-    // oracle.checkStatus → /check-status
-    const checkCmd = vscode.commands.registerCommand('oracle.checkStatus', async () => {
-        const result = await oracle.handleCommand('/check-status');
-        if (result.startsWith('ALERT')) {
-            vscode.window.showErrorMessage(result);
+    const copyToChat = async (text) => {
+        await vscode.env.clipboard.writeText(text);
+        vscode.window.showInformationMessage(`Copied: "${text}". Please paste (Ctrl+V) into the AI Chat!`);
+        // Attempt to focus standard chat views if they exist
+        try {
+            vscode.commands.executeCommand('workbench.panel.chat.view.focus');
         }
-        else {
-            vscode.window.showInformationMessage(`Oracle: ${result}`);
-        }
+        catch (e) { }
+    };
+    // oracle.initProject
+    const initCmd = vscode.commands.registerCommand('oracle.initProject', () => {
+        copyToChat('@oracle Init project');
     });
-    // oracle.revertTask → /revert-task
-    const revertCmd = vscode.commands.registerCommand('oracle.revertTask', async () => {
-        const taskId = await vscode.window.showInputBox({ prompt: 'Task ID to revert?' });
-        if (!taskId)
-            return;
-        await watcher.rollback(taskId);
-        vscode.window.showInformationMessage(`Oracle: Reverted to snapshot for task ${taskId}`);
+    // oracle.checkStatus
+    const checkCmd = vscode.commands.registerCommand('oracle.checkStatus', () => {
+        copyToChat('@oracle Check status');
     });
-    // oracle.modifyPlan → /modify-plan
-    const modifyCmd = vscode.commands.registerCommand('oracle.modifyPlan', async () => {
-        const input = await vscode.window.showInputBox({ prompt: 'Enter JSON array of tasks' });
-        if (input) {
-            try {
-                const tasks = JSON.parse(input);
-                await planner.mutatePlan(tasks);
-                vscode.window.showInformationMessage('Oracle: Plan updated successfully!');
+    // oracle.revertTask
+    const revertCmd = vscode.commands.registerCommand('oracle.revertTask', () => {
+        copyToChat('@oracle Revert task: ');
+    });
+    // oracle.modifyPlan
+    const modifyCmd = vscode.commands.registerCommand('oracle.modifyPlan', () => {
+        copyToChat('@oracle Add quick task: ');
+    });
+    // oracle.advanceTask
+    const advanceCmd = vscode.commands.registerCommand('oracle.advanceTask', () => {
+        copyToChat('@oracle Advance task: ');
+    });
+    // oracle.brainstormPlan
+    const brainstormCmd = vscode.commands.registerCommand('oracle.brainstormPlan', () => {
+        copyToChat('@oracle Brainstorm Plan');
+    });
+    // oracle.autoPilot
+    const autoPilotCmd = vscode.commands.registerCommand('oracle.autoPilot', () => {
+        copyToChat('@oracle start Auto-Pilot');
+    });
+    // oracle.installSkill
+    const installCmd = vscode.commands.registerCommand('oracle.installSkill', () => {
+        const scriptPath = path.join(context.extensionPath, 'scripts', 'install-skill.js');
+        vscode.window.showInformationMessage('Installing Oracle & Superpowers skills...');
+        (0, child_process_1.exec)(`node "${scriptPath}"`, (error, stdout, stderr) => {
+            if (error) {
+                vscode.window.showErrorMessage(`Failed to install skills: ${stderr || error.message}`);
             }
-            catch (e) {
-                vscode.window.showErrorMessage('Oracle: Invalid JSON provided.');
+            else {
+                vscode.window.showInformationMessage('Successfully installed skills! Please click "Refresh UI" to update the buttons.');
             }
-        }
+        });
     });
-    context.subscriptions.push(initCmd, checkCmd, revertCmd, modifyCmd);
+    // oracle.uninstallSkill
+    const uninstallCmd = vscode.commands.registerCommand('oracle.uninstallSkill', () => {
+        const scriptPath = path.join(context.extensionPath, 'scripts', 'uninstall-skill.js');
+        vscode.window.showInformationMessage('Uninstalling skills...');
+        (0, child_process_1.exec)(`node "${scriptPath}"`, (error, stdout, stderr) => {
+            if (error) {
+                vscode.window.showErrorMessage(`Failed to uninstall skills: ${stderr || error.message}`);
+            }
+            else {
+                vscode.window.showInformationMessage('Successfully uninstalled skills! Please click "Refresh UI" to update the buttons.');
+            }
+        });
+    });
+    context.subscriptions.push(initCmd, checkCmd, revertCmd, modifyCmd, advanceCmd, brainstormCmd, autoPilotCmd, installCmd, uninstallCmd);
+    // Register Webview UI
+    const sidebarProvider = new sidebarProvider_1.SidebarProvider(context.extensionUri);
+    context.subscriptions.push(vscode.window.registerWebviewViewProvider('oracle.sidebarView', sidebarProvider));
 }
 function deactivate() {
     oracle = undefined;

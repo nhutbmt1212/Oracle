@@ -15,7 +15,14 @@ export interface JsonRpcResponse {
   error?: { code: number; message: string };
 }
 
-export async function processMessage(request: JsonRpcRequest, workspaceDir: string): Promise<JsonRpcResponse> {
+export async function processMessage(request: JsonRpcRequest, workspaceDir: string): Promise<JsonRpcResponse | null> {
+  const isNotification = request.id === undefined;
+
+  // If it's a notification, we MUST NOT reply.
+  if (isNotification) {
+    return null;
+  }
+
   const base = { jsonrpc: '2.0' as const, id: request.id };
 
   switch (request.method) {
@@ -28,10 +35,6 @@ export async function processMessage(request: JsonRpcRequest, workspaceDir: stri
           capabilities: { tools: {} }
         }
       };
-
-    case 'initialized':
-      // Notification — no response needed but return empty ok
-      return { ...base, result: {} };
 
     case 'tools/list':
       return {
@@ -47,8 +50,9 @@ export async function processMessage(request: JsonRpcRequest, workspaceDir: stri
 
     case 'tools/call': {
       const handler = new OracleMcpHandler(workspaceDir);
-      const toolName: string = request.params.name;
-      const toolArgs: Record<string, string> = request.params.arguments ?? {};
+      const params = request.params || {};
+      const toolName: string = params.name;
+      const toolArgs: Record<string, string> = params.arguments ?? {};
       const toolResult = await handler.callTool(toolName, toolArgs);
       return { ...base, result: toolResult };
     }
@@ -78,7 +82,9 @@ async function main() {
       try {
         const request = JSON.parse(line) as JsonRpcRequest;
         const response = await processMessage(request, workspaceDir);
-        process.stdout.write(JSON.stringify(response) + '\n');
+        if (response !== null) {
+          process.stdout.write(JSON.stringify(response) + '\n');
+        }
       } catch {
         process.stdout.write(JSON.stringify({
           jsonrpc: '2.0',

@@ -45,19 +45,31 @@ class TaskController {
         this.enginePath = path.join(workspaceDir, '.engine');
     }
     init(appName, techStack) {
+        const manifestPath = path.join(this.enginePath, 'manifest.yaml');
+        if (fs.existsSync(manifestPath)) {
+            throw new Error('Oracle is already initialized in this workspace. Please use Modify Plan instead of initializing again to avoid data loss.');
+        }
         // Auto-init git for non-tech users
         const gitPath = path.join(this.workspaceDir, '.git');
         if (!fs.existsSync(gitPath)) {
             const { execSync } = require('child_process');
             try {
                 execSync('git init', { cwd: this.workspaceDir });
-                const gitignorePath = path.join(this.workspaceDir, '.gitignore');
-                if (!fs.existsSync(gitignorePath)) {
-                    fs.writeFileSync(gitignorePath, 'node_modules\n.env\ndist\nbuild\n.DS_Store\n', 'utf8');
-                }
             }
             catch (e) {
                 console.error('Failed to auto-init git:', e);
+            }
+        }
+        // Ensure .engine is not ignored so manifest states are committed automatically
+        const gitignorePath = path.join(this.workspaceDir, '.gitignore');
+        if (!fs.existsSync(gitignorePath)) {
+            fs.writeFileSync(gitignorePath, 'node_modules\n.env\ndist\nbuild\n.DS_Store\n', 'utf8');
+        }
+        else {
+            let ignoreContent = fs.readFileSync(gitignorePath, 'utf8');
+            if (ignoreContent.includes('.engine')) {
+                ignoreContent = ignoreContent.replace(/^.*\.engine.*$/gm, '');
+                fs.writeFileSync(gitignorePath, ignoreContent, 'utf8');
             }
         }
         if (!fs.existsSync(this.enginePath)) {
@@ -93,6 +105,16 @@ class TaskController {
             fs.writeFileSync(path.join(this.enginePath, 'ARCHITECTURE.md'), archContent, 'utf8');
         }
     }
+    getReadyTasks(manifest) {
+        const doneIds = new Set(manifest.tasks.filter(t => t.status === 'DONE').map(t => t.id));
+        return manifest.tasks.filter(t => {
+            if (t.status === 'DONE')
+                return false;
+            if (!t.dependsOn || t.dependsOn.length === 0)
+                return true;
+            return t.dependsOn.every(dep => doneIds.has(dep));
+        });
+    }
     getManifest() {
         const content = fs.readFileSync(path.join(this.enginePath, 'manifest.yaml'), 'utf8');
         return yaml.parse(content);
@@ -126,29 +148,42 @@ class TaskController {
         catch (e) {
             // Ignored for tests or if git is not initialized
         }
-        // Find next task
-        const nextTask = manifest.tasks.find(t => t.status === 'PENDING' || !t.status);
+        // Find next ready tasks
+        const readyTasks = this.getReadyTasks(manifest);
         // Render STATUS.md
         let statusMd = `# Project Status: ${manifest.meta.name}\n\n`;
         statusMd += `**Tech Stack**: ${manifest.meta.techStack}\n`;
-        statusMd += `**Current Task**: ${nextTask ? nextTask.id : 'DONE'}\n\n`;
+        statusMd += `**Current Task**: ${readyTasks.length > 0 ? readyTasks[0].id : 'DONE'}\n\n`;
         statusMd += `## Tasks\n`;
         for (const t of manifest.tasks) {
-            const mark = t.status === 'DONE' ? '[x]' : (t.id === (nextTask?.id) ? '[/]' : '[ ]');
+            const mark = t.status === 'DONE' ? '[x]' : (readyTasks.find(rt => rt.id === t.id) ? '[/]' : '[ ]');
             statusMd += `- ${mark} **Task ${t.id}**: ${t.desc} (\`${t.file}\`)\n`;
         }
-        fs.writeFileSync(path.join(this.workspaceDir, 'STATUS.md'), statusMd, 'utf8');
-        if (nextTask) {
-            manifest.meta.currentTaskId = nextTask.id;
-            nextTask.status = 'PENDING';
-            fs.writeFileSync(path.join(this.enginePath, 'manifest.yaml'), yaml.stringify(manifest), 'utf8');
-            // Update rules (mocked for controller alone, typically rulesManager handles this)
-            return nextTask.id;
+        const readyTasksForMeta = this.getReadyTasks(manifest);
+        if (readyTasksForMeta.length > 0) {
+            manifest.meta.currentTaskId = readyTasksForMeta[0].id;
         }
-        // No more tasks
-        manifest.meta.currentTaskId = 'DONE';
+        else {
+            manifest.meta.currentTaskId = 'ALL_DONE';
+        }
         fs.writeFileSync(path.join(this.enginePath, 'manifest.yaml'), yaml.stringify(manifest), 'utf8');
+        fs.writeFileSync(path.join(this.workspaceDir, 'STATUS.md'), statusMd, 'utf8');
+        if (readyTasks.length > 0) {
+            return readyTasks[0].id;
+        }
         return null;
+    }
+    incrementRetry() {
+        const manifest = this.getManifest();
+        const currentId = manifest.meta.currentTaskId;
+        if (currentId === 'ALL_DONE')
+            return 0;
+        const currentTask = manifest.tasks.find(t => t.id === currentId);
+        if (!currentTask)
+            return 0;
+        currentTask.retryCount = (currentTask.retryCount || 0) + 1;
+        fs.writeFileSync(path.join(this.enginePath, 'manifest.yaml'), yaml.stringify(manifest), 'utf8');
+        return currentTask.retryCount;
     }
 }
 exports.TaskController = TaskController;

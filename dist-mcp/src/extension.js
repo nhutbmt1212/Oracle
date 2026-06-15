@@ -42,6 +42,10 @@ class OracleExtension {
                         execSync(verifyCommand, { cwd: this.controller['workspaceDir'], stdio: 'pipe' });
                     }
                     catch (error) {
+                        const retryCount = this.controller.incrementRetry();
+                        if (retryCount >= 3) {
+                            return `FATAL CIRCUIT BREAKER: Task failed verification ${retryCount} times. Auto-Pilot stopped to prevent infinite looping. Please review the task manually.`;
+                        }
                         return `ALERT: Verification Command Failed!\n\nCommand: ${verifyCommand}\nError Output:\n${error.stdout?.toString()}\n${error.stderr?.toString()}`;
                     }
                 }
@@ -50,6 +54,10 @@ class OracleExtension {
                 const curActive = this.controller.getActiveTaskContent(curManifest.meta.currentTaskId);
                 const result = await this.analyst.validateDiffReal(diff, curActive);
                 if (!result.valid) {
+                    const retryCount = this.controller.incrementRetry();
+                    if (retryCount >= 3) {
+                        return `FATAL CIRCUIT BREAKER: Task failed validation ${retryCount} times. Auto-Pilot stopped to prevent infinite looping. Reason: ${result.reason}`;
+                    }
                     return `ALERT: ${result.reason}`;
                 }
                 return `Current task ${curManifest.meta.currentTaskId} is on track!`;
@@ -89,7 +97,11 @@ class OracleExtension {
                 const path = require('path');
                 const safeRead = (p) => fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '';
                 const enginePath = path.join(this.controller['workspaceDir'] || process.cwd(), '.engine');
-                const contextContent = safeRead(path.join(enginePath, 'context.md'));
+                let contextContent = safeRead(path.join(enginePath, 'context.md'));
+                if (contextContent.split('\n').length > 100) {
+                    contextContent = await this.analyst.summarizeContext(contextContent);
+                    fs.writeFileSync(path.join(enginePath, 'context.md'), contextContent, 'utf8');
+                }
                 const specContent = safeRead(path.join(enginePath, 'SPEC.md'));
                 const archContent = safeRead(path.join(enginePath, 'ARCHITECTURE.md'));
                 if (nextId) {
