@@ -16,11 +16,12 @@ exports.ORACLE_TOOLS = [
     },
     {
         name: 'check_status',
-        description: 'Check the current workspace diff against the active task spec. Returns ALERT if drift is detected, or "on track" if workspace is aligned.',
+        description: 'Verify if the current project workspace diff strictly adheres to the active task scope. Optionally runs a verification command (like linting or tests).',
         inputSchema: {
             type: 'object',
-            properties: {},
-            required: []
+            properties: {
+                verifyCommand: { type: 'string', description: 'Optional terminal command to check syntax/tests (e.g. "npm run tsc -- --noEmit" or "npm run lint"). Keep it fast.' }
+            }
         }
     },
     {
@@ -36,13 +37,38 @@ exports.ORACLE_TOOLS = [
     },
     {
         name: 'modify_plan',
-        description: 'Mutate the active task plan by appending a new requirement or inserting a blocking task. Rewrites .engine/manifest.yaml.',
+        description: 'Mutate the active task plan by appending new tasks. Pass an array of fully detailed tasks (broken down atomically with TDD instructions).',
         inputSchema: {
             type: 'object',
             properties: {
-                requirement: { type: 'string', description: 'New requirement or blocking task description.' }
+                tasks: {
+                    type: 'array',
+                    description: 'List of tasks to append',
+                    items: {
+                        type: 'object',
+                        properties: {
+                            id: { type: 'string', description: 'A unique semantic ID like 2.1' },
+                            file: { type: 'string', description: 'The single primary file this task modifies.' },
+                            desc: { type: 'string', description: 'Short description.' },
+                            instruction: { type: 'string', description: 'Detailed Markdown instruction for the subagent. Must include TDD approach.' }
+                        },
+                        required: ['id', 'file', 'desc', 'instruction']
+                    }
+                }
             },
-            required: ['requirement']
+            required: ['tasks']
+        }
+    },
+    {
+        name: 'update_blueprint',
+        description: 'Update the core product specification (SPEC.md) and technical architecture (ARCHITECTURE.md). Use this after brainstorming with the user.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                specContent: { type: 'string', description: 'Full markdown content for SPEC.md (Business Rules, User Flows, etc.)' },
+                archContent: { type: 'string', description: 'Full markdown content for ARCHITECTURE.md (Tech Stack, DB Schema, API Contracts)' }
+            },
+            required: ['specContent', 'archContent']
         }
     },
     {

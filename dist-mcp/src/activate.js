@@ -76,11 +76,17 @@ async function activate(context) {
     });
     // oracle.modifyPlan → /modify-plan
     const modifyCmd = vscode.commands.registerCommand('oracle.modifyPlan', async () => {
-        const req = await vscode.window.showInputBox({ prompt: 'New requirement or blocking task description?' });
-        if (!req)
-            return;
-        await planner.mutatePlan(req);
-        vscode.window.showInformationMessage('Oracle: Plan updated with new requirement.');
+        const input = await vscode.window.showInputBox({ prompt: 'Enter JSON array of tasks' });
+        if (input) {
+            try {
+                const tasks = JSON.parse(input);
+                await planner.mutatePlan(tasks);
+                vscode.window.showInformationMessage('Oracle: Plan updated successfully!');
+            }
+            catch (e) {
+                vscode.window.showErrorMessage('Oracle: Invalid JSON provided.');
+            }
+        }
     });
     context.subscriptions.push(initCmd, checkCmd, revertCmd, modifyCmd);
 }

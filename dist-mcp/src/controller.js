@@ -45,17 +45,34 @@ class TaskController {
         this.enginePath = path.join(workspaceDir, '.engine');
     }
     init(appName, techStack) {
+        // Auto-init git for non-tech users
+        const gitPath = path.join(this.workspaceDir, '.git');
+        if (!fs.existsSync(gitPath)) {
+            const { execSync } = require('child_process');
+            try {
+                execSync('git init', { cwd: this.workspaceDir });
+                const gitignorePath = path.join(this.workspaceDir, '.gitignore');
+                if (!fs.existsSync(gitignorePath)) {
+                    fs.writeFileSync(gitignorePath, 'node_modules\n.env\ndist\nbuild\n.DS_Store\n', 'utf8');
+                }
+            }
+            catch (e) {
+                console.error('Failed to auto-init git:', e);
+            }
+        }
         if (!fs.existsSync(this.enginePath)) {
             fs.mkdirSync(this.enginePath, { recursive: true });
         }
+        fs.writeFileSync(path.join(this.enginePath, 'SPEC.md'), '# Product Specification (PRD)\n\n## 1. Business Rules\n- Define core logic here.\n\n## 2. User Flows\n- Define user actions here.\n\n## 3. UI/UX Guidelines\n- Define design system here.\n', 'utf8');
+        fs.writeFileSync(path.join(this.enginePath, 'ARCHITECTURE.md'), `# Technical Architecture\n\n## 1. Tech Stack\n- ${techStack}\n\n## 2. Project Structure\n- Define folder structure here.\n\n## 3. Data Models\n- Define schemas here.\n\n## 4. API Contracts\n- Define API interfaces here.\n`, 'utf8');
         const manifest = {
             meta: {
                 name: appName,
                 techStack: techStack,
-                currentTaskId: '1.1'
+                currentTaskId: 'setup'
             },
             tasks: [
-                { id: '1.1', file: 'src/db.ts', desc: 'Initialize Database client', status: 'PENDING' }
+                { id: 'setup', file: 'project-root', desc: 'Initial project setup and configuration', status: 'PENDING' }
             ]
         };
         fs.writeFileSync(path.join(this.enginePath, 'manifest.yaml'), yaml.stringify(manifest), 'utf8');
@@ -63,7 +80,18 @@ class TaskController {
         if (!fs.existsSync(taskDir)) {
             fs.mkdirSync(taskDir);
         }
-        fs.writeFileSync(path.join(taskDir, 'task-1.1.md'), '# Task 1.1: Initialize Database\n\nWrite db client initialization.', 'utf8');
+        fs.writeFileSync(path.join(taskDir, 'task-setup.md'), '# Task: Initial Setup\n\nPlease set up the initial project structure or define the first requirements using the /modify-plan tool.', 'utf8');
+    }
+    updateBlueprint(specContent, archContent) {
+        if (!fs.existsSync(this.enginePath)) {
+            fs.mkdirSync(this.enginePath, { recursive: true });
+        }
+        if (specContent) {
+            fs.writeFileSync(path.join(this.enginePath, 'SPEC.md'), specContent, 'utf8');
+        }
+        if (archContent) {
+            fs.writeFileSync(path.join(this.enginePath, 'ARCHITECTURE.md'), archContent, 'utf8');
+        }
     }
     getManifest() {
         const content = fs.readFileSync(path.join(this.enginePath, 'manifest.yaml'), 'utf8');

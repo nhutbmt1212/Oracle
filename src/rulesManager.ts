@@ -8,7 +8,7 @@ export class RulesManager {
     this.rulesDir = path.join(workspaceDir, '.gemini');
   }
 
-  public updateActiveTaskRules(taskId: string, taskContent: string, contextContent: string = ''): void {
+  public updateActiveTaskRules(taskId: string, taskContent: string, contextContent: string = '', specContent: string = '', archContent: string = ''): void {
     if (!fs.existsSync(this.rulesDir)) {
       fs.mkdirSync(this.rulesDir, { recursive: true });
     }
@@ -23,7 +23,9 @@ You are ONLY allowed to work on the files and requirements specified in this spe
 # Task ${taskId}:
 ${taskContent}
 
-${contextContent ? `# Project Context History\n${contextContent}` : ''}
+${specContent ? `\n---\n${specContent}` : ''}
+${archContent ? `\n---\n${archContent}` : ''}
+${contextContent ? `\n---\n# Project Context History\n${contextContent}` : ''}
 `;
 
     fs.writeFileSync(path.join(this.rulesDir, 'rules.md'), rules, 'utf8');

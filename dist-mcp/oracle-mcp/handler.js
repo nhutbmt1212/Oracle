@@ -15,7 +15,7 @@ class OracleMcpHandler {
                     return { content: [{ type: 'text', text }] };
                 }
                 case 'check_status': {
-                    const text = await this.oracle.handleCommand('/check-status');
+                    const text = await this.oracle.handleCommand('/check-status', args.verifyCommand || '');
                     return { content: [{ type: 'text', text }] };
                 }
                 case 'revert_task': {
@@ -23,7 +23,11 @@ class OracleMcpHandler {
                     return { content: [{ type: 'text', text }] };
                 }
                 case 'modify_plan': {
-                    const text = await this.oracle.handleCommand('/modify-plan', args.requirement);
+                    const text = await this.oracle.handleCommand('/modify-plan', JSON.stringify(args.tasks));
+                    return { content: [{ type: 'text', text }] };
+                }
+                case 'update_blueprint': {
+                    const text = await this.oracle.handleCommand('/update-blueprint', args.specContent, args.archContent);
                     return { content: [{ type: 'text', text }] };
                 }
                 case 'advance_task': {
