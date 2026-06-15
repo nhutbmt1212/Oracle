@@ -42,8 +42,18 @@ Nếu bạn muốn ngồi lại và xem phép thuật xảy ra:
 2. AI sẽ đảm nhận vai trò của một **Quản Lý Dự Án (Project Manager)**.
 3. Nó sẽ tự động đọc manifest, gọi một subagent viết code, gọi `check_status`, và gọi `advance_task` trong một vòng lặp vô hạn cho đến khi toàn bộ dự án hoàn thành.
 
+## 🧠 Cấu trúc 5 Tầng Tối Thượng (Master Framework)
+Để xây dựng các ứng dụng đạt chuẩn Production, Oracle bắt buộc tuân theo quy trình 5 bước:
+1. **SPEC.md (Nghiệp vụ & UX)**: Sinh ra từ quá trình phỏng vấn. Định nghĩa *Làm cái gì* và *Tại sao*.
+2. **ARCHITECTURE.md (Kiến trúc & Data)**: Sơ đồ DB, hợp đồng API, và Tech Stack.
+3. **ENVIRONMENT (Môi trường)**: Quản lý biến `.env` và bảo vệ code bằng Git.
+4. **PLAN (manifest.yaml & tasks)**: Băm nhỏ dự án thành các tác vụ độc lập (Atomic Tasks).
+5. **QA (check_status)**: Quản lý chất lượng, chặn sai lệch scope.
+
 ## 📁 Kiến Trúc Hệ Thống
 
+- `.engine/SPEC.md`: Chứa các quy tắc nghiệp vụ lõi.
+- `.engine/ARCHITECTURE.md`: Chứa Tech Stack và Cấu trúc dữ liệu.
 - `.engine/manifest.yaml`: Nguồn dữ liệu trung tâm duy nhất cho tất cả các tác vụ và trạng thái hiện tại.
 - `.engine/tasks/`: Chứa các hướng dẫn chi tiết cho từng tác vụ.
 - `.engine/context.md`: File "Bộ nhớ". Tóm tắt của các tác vụ đã hoàn thành được nối thêm vào đây để các subagent trong tương lai hiểu được lịch sử.
