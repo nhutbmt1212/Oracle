@@ -70,4 +70,15 @@ describe('TaskController', () => {
     expect(ignoreContent).toContain('node_modules');
     expect(ignoreContent).toContain('dist');
   });
+
+  it('getManifest should throw when manifest has git merge conflict markers', () => {
+    const engineDir = path.join(testDir, '.engine');
+    fs.mkdirSync(engineDir, { recursive: true });
+    fs.writeFileSync(path.join(engineDir, 'manifest.yaml'),
+      `<<<<<<< HEAD\nmeta:\n  name: App\n=======\nmeta:\n  name: Other\n>>>>>>> branch\n`,
+      'utf8'
+    );
+    const controller = new TaskController(testDir);
+    expect(() => controller.getManifest()).toThrow('MANIFEST CONFLICT');
+  });
 });

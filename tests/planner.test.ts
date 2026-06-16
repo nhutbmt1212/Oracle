@@ -84,6 +84,32 @@ tasks:
     expect(manifest.meta.currentTaskId).toBe('1.1');
   });
 
+  it('mutatePlan: should throw for task IDs containing path traversal characters', async () => {
+    const planner = new Planner(testDir);
+    await expect(
+      planner.mutatePlan([{ id: '../../evil', file: 'src/evil.ts', desc: 'Evil', instruction: 'Do evil.' }])
+    ).rejects.toThrow('Invalid taskId');
+  });
+
+  it('insertBlockingTask: should throw for new task IDs containing path traversal characters', async () => {
+    fs.writeFileSync(path.join(engineDir, 'manifest.yaml'), `
+meta:
+  name: TestApp
+  techStack: TypeScript
+  currentTaskId: "task-1"
+tasks:
+  - id: "task-1"
+    file: src/main.ts
+    desc: init
+    status: PENDING
+`, 'utf8');
+
+    const planner = new Planner(testDir);
+    await expect(
+      planner.insertBlockingTask('task-1', '../escape', 'Escape')
+    ).rejects.toThrow('Invalid taskId');
+  });
+
   it('should NOT auto-advance when currentTaskId is not setup', async () => {
     fs.writeFileSync(path.join(engineDir, 'manifest.yaml'), `
 meta:
@@ -108,5 +134,37 @@ tasks:
     expect(manifest.meta.currentTaskId).toBe('1.1');
     const task11 = manifest.tasks.find((t: any) => t.id === '1.1');
     expect(task11?.status).toBe('PENDING');
+  });
+
+  it('should include files[] in manifest and task header when provided', async () => {
+    const planner = new Planner(testDir);
+    await planner.mutatePlan([{
+      id: 'auth',
+      file: 'src/auth.ts',
+      files: ['src/auth.ts', 'src/middleware.ts', 'tests/auth.test.ts'],
+      desc: 'Auth module',
+      instruction: 'Implement auth.'
+    }]);
+
+    const manifest = yaml.parse(fs.readFileSync(path.join(engineDir, 'manifest.yaml'), 'utf8'));
+    const authTask = manifest.tasks.find((t: any) => t.id === 'auth');
+    expect(authTask?.files).toContain('src/middleware.ts');
+
+    const taskContent = fs.readFileSync(path.join(engineDir, 'tasks', 'task-auth.md'), 'utf8');
+    expect(taskContent).toContain('**Files:**');
+    expect(taskContent).toContain('src/middleware.ts');
+  });
+
+  it('mutatePlan: backward compat — single file task still writes Files header', async () => {
+    const planner = new Planner(testDir);
+    await planner.mutatePlan([{
+      id: 'simple',
+      file: 'src/simple.ts',
+      desc: 'Simple task',
+      instruction: 'Do something.'
+    }]);
+    const taskContent = fs.readFileSync(path.join(engineDir, 'tasks', 'task-simple.md'), 'utf8');
+    expect(taskContent).toContain('**Files:**');
+    expect(taskContent).toContain('src/simple.ts');
   });
 });

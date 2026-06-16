@@ -7,10 +7,12 @@ export interface Manifest {
     name: string;
     techStack: string;
     currentTaskId: string;
+    mode?: 'standard' | 'research'; // research mode: DS/notebook projects, verify optional
   };
   tasks: Array<{
     id: string;
-    file: string;
+    file: string;            // primary file (shown in STATUS.md)
+    files?: string[];        // all files touched — monorepo / multi-file tasks
     desc: string;
     instruction?: string;
     status?: 'PENDING' | 'DONE';
@@ -123,6 +125,10 @@ export class TaskController {
 
   public getManifest(): Manifest {
     const content = fs.readFileSync(path.join(this.enginePath, 'manifest.yaml'), 'utf8');
+    // Detect git merge conflict markers — prevents silent corruption in team environments
+    if (content.includes('<<<<<<<')) {
+      throw new Error('MANIFEST CONFLICT: manifest.yaml has unresolved git merge conflicts. Resolve them manually before continuing.');
+    }
     return yaml.parse(content);
   }
 
@@ -171,7 +177,10 @@ export class TaskController {
     statusMd += `## Tasks\n`;
     for (const t of manifest.tasks) {
       const mark = t.status === 'DONE' ? '[x]' : (readyTasks.find(rt => rt.id === t.id) ? '[/]' : '[ ]');
-      statusMd += `- ${mark} **Task ${t.id}**: ${t.desc} (\`${t.file}\`)\n`;
+      const fileDisplay = t.files?.length
+        ? t.files.slice(0, 2).join(', ') + (t.files.length > 2 ? ` +${t.files.length - 2} more` : '')
+        : t.file;
+      statusMd += `- ${mark} **Task ${t.id}**: ${t.desc} (\`${fileDisplay}\`)\n`;
     }
     
     const readyTasksForMeta = this.getReadyTasks(manifest);

@@ -181,16 +181,17 @@ ${ACTIVE_TASK_END}
    * Validates that rules.md exists and contains all required sections.
    * Called by check_status to warn if AI generation hasn't happened yet.
    */
-  public validateRules(): { valid: boolean; missingSections: string[] } {
+  public validateRules(): { valid: boolean; missingSections: string[]; isDraft: boolean } {
     const rulesPath = path.join(this.rulesDir, 'rules.md');
 
     if (!fs.existsSync(rulesPath)) {
-      return { valid: false, missingSections: ['rules.md does not exist'] };
+      return { valid: false, missingSections: ['rules.md does not exist'], isDraft: false };
     }
 
     const content = fs.readFileSync(rulesPath, 'utf8');
     const missingSections = REQUIRED_SECTIONS.filter(s => !content.includes(s));
+    const isDraft = content.includes('⚠️ DRAFT');
 
-    return { valid: missingSections.length === 0, missingSections };
+    return { valid: missingSections.length === 0, missingSections, isDraft };
   }
 }

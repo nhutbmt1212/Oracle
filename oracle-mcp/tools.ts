@@ -94,5 +94,27 @@ export const ORACLE_TOOLS: McpTool[] = [
       },
       required: ['workspaceDir', 'summary']
     }
+  },
+  {
+    name: 'get_current_task',
+    description: 'Get the currently active task details: task ID, full instruction content, description, file, retry count, and overall project progress. Use this to query Oracle state instead of reading manifest files directly. Returns JSON with taskId, desc, file, retryCount, content, progress {done, total, pct}, projectName, techStack.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        workspaceDir: { type: 'string', description: 'Absolute path to the project workspace folder. ALWAYS pass the current open workspace path here.' }
+      },
+      required: ['workspaceDir']
+    }
+  },
+  {
+    name: 'import_project',
+    description: 'Scan an existing (brownfield) workspace for code files and return a structured map grouped by top-level directory. Use this to understand an existing codebase before creating tasks with modify_plan. READ-ONLY — does not modify any files.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        workspaceDir: { type: 'string', description: 'Absolute path to the project workspace folder. ALWAYS pass the current open workspace path here.' }
+      },
+      required: ['workspaceDir']
+    }
   }
 ];

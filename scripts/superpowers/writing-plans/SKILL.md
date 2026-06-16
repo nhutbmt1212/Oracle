@@ -131,6 +131,31 @@ After writing the complete plan, look at the spec with fresh eyes and check the 
 
 If you find issues, fix them inline. No need to re-review — just fix and move on. If you find a spec requirement with no task, add the task.
 
+## Oracle Integration
+
+If Oracle is active (`.engine/manifest.yaml` exists in the workspace), append an `oracle_tasks` JSON block at the **end** of the plan document. This is consumed directly by the `modify_plan` MCP tool — no manual conversion needed:
+
+```json
+{
+  "oracle_tasks": [
+    {
+      "id": "1.1",
+      "file": "src/auth.ts",
+      "files": ["src/auth.ts", "src/middleware.ts", "tests/auth.test.ts"],
+      "desc": "Add authentication middleware",
+      "instruction": "Full task content here — same as the plan task body. The subagent reads ONLY this field. Include TDD steps, exact file paths, and acceptance criteria."
+    }
+  ]
+}
+```
+
+**Rules for Oracle task fields:**
+- `id`: Semantic version like `1.1`, `2.1` — group related tasks by feature area
+- `file`: Primary file shown in STATUS.md (required)
+- `files`: All files this task touches (optional) — use for monorepo tasks spanning multiple packages or modules
+- `desc`: ≤ 60 chars, imperative mood ("Add auth middleware")
+- `instruction`: Key TDD steps, exact file paths, and acceptance criteria — **max 400 words**. Full narrative lives in the plan.md; this field is for execution, not documentation.
+
 ## Execution Handoff
 
 After saving the plan, offer execution choice:

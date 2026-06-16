@@ -177,4 +177,49 @@ describe('OracleExtension handleCommand', () => {
     expect(result).toContain('Auto-advanced');
     expect(mockUpdateActiveTaskSection).toHaveBeenCalledWith('1.1', 'Implement src/auth.ts');
   });
+
+  it('/get-current-task should truncate task content longer than 1000 chars', async () => {
+    const { TaskController } = await import('../src/controller');
+
+    const longContent = 'A'.repeat(2000);
+    vi.mocked(TaskController).mockImplementationOnce(() => ({
+      getManifest: vi.fn().mockReturnValue({
+        meta: { currentTaskId: '1.1', name: 'TestApp', techStack: 'TypeScript' },
+        tasks: [{ id: '1.1', desc: 'Auth', file: 'src/auth.ts', status: 'PENDING' }]
+      }),
+      getActiveTaskContent: vi.fn().mockReturnValue(longContent),
+    }) as any);
+
+    const ext = new OracleExtension('/mock');
+    const result = await ext.handleCommand('/get-current-task');
+    const parsed = JSON.parse(result);
+
+    expect(parsed.content.length).toBeLessThanOrEqual(1050);
+    expect(parsed.content).toContain('[truncated]');
+    expect(parsed.taskId).toBe('1.1');
+  });
+
+  it('/import-project should scan workspace and return grouped file report', async () => {
+    const { TaskController } = await import('../src/controller');
+    const os = await import('os');
+    const pathMod = await import('path');
+
+    const tmpDir = fs.mkdtempSync(pathMod.join(os.tmpdir(), 'oracle-import-'));
+    fs.writeFileSync(pathMod.join(tmpDir, 'index.ts'), 'export const x = 1;');
+    fs.mkdirSync(pathMod.join(tmpDir, 'src'), { recursive: true });
+    fs.writeFileSync(pathMod.join(tmpDir, 'src', 'app.py'), 'x = 1');
+
+    vi.mocked(TaskController).mockImplementationOnce(() => ({
+      workspaceDir: tmpDir,
+    }) as any);
+
+    const ext = new OracleExtension('/mock');
+    const result = await ext.handleCommand('/import-project');
+
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+
+    expect(result).toContain('code files');
+    expect(result).toContain('Next:');
+    expect(result).toContain('modify_plan');
+  });
 });

@@ -14,17 +14,20 @@ When the user mentions `@oracle`, immediately use the `ask_question` tool to sho
 5. "Revert task (Undo về snapshot)"
 6. "Advance task (Chốt task & qua task mới)"
 7. "Auto-Pilot (Chạy tự động toàn bộ dự án)"
+8. "Research Mode (Data Science / Notebooks)"
+9. "Import Project (Brownfield — scan existing codebase)"
 
 Wait for the user to select an option, then execute it. 
 
 CRITICAL EXECUTION RULES:
 - You have **Native MCP Tools** loaded (`init_project`, `modify_plan`, `advance_task`, `check_status`, `update_blueprint`, etc.). Call them directly via function calling!
 - You act as the Orchestrator/PM. **DELEGATE** the actual methodology to the `superpowers` skills via the `Skill` tool.
-- **SUPERPOWER OVERRIDE (CRITICAL):**
-  1. Superpowers (e.g., `writing-plans`, `executing-plans`) naturally want to read/write a local `task.md` file. YOU MUST FORBID THIS.
-  2. Oracle's `manifest.yaml` (accessed via MCP tools) is the SINGLE SOURCE OF TRUTH. 
-  3. **INTERCEPT EXECUTION HANDOFF:** When using `writing-plans`, DO NOT offer the standard "Execution Handoff" (asking about Subagent vs Inline). Instead, immediately after generating the plan, YOU MUST call the `modify_plan` MCP tool to inject the JSON tasks into the Manifest.
-  4. When executing: Do NOT read `task.md`. Read the Manifest via MCP. Do NOT check off `[x]` in a markdown file. Call the `advance_task` MCP tool.
+- **Oracle is the single source of truth for task state:**
+  1. Task state lives in `.engine/manifest.yaml` — always use MCP tools to read/write it, never access files directly.
+  2. After `writing-plans` generates a plan, extract the `oracle_tasks` JSON block and call `modify_plan` — do NOT offer the standard "Subagent vs Inline" execution handoff.
+  3. When executing tasks: use `get_current_task` MCP tool to read the active task, not `task.md`.
+  4. Mark tasks done via `advance_task` MCP tool — do NOT edit markdown checkboxes in `task.md`.
+  5. `writing-plans` will generate a `task.md` file — this is reference only; `manifest.yaml` drives execution.
 
 ROUTING LOGIC & TRIGGER TAGS (FOLLOW STRICTLY):
 
@@ -36,12 +39,14 @@ Trigger Tags (exact match strings from UI):
 - `@oracle Revert task: [id]` ➔ Run Revert task logic
 - `@oracle Advance task: [id]` ➔ Run Advance task logic
 - `@oracle start Auto-Pilot` ➔ Run Auto-Pilot logic
+- `@oracle Research Mode` ➔ Run Research Mode logic
+- `@oracle Import Project` ➔ Run Import Project logic
 
 If "Brainstorm Plan":
 1. REQUIRED SKILL: Invoke `brainstorming` to interview the user.
-2. Call `update_blueprint` MCP tool to save the architectural scope.
-3. REQUIRED SKILL: Invoke `writing-plans` to convert the scope into a strict JSON task list.
-4. ONCE THE PLAN IS APPROVED: Call `modify_plan` MCP tool to inject the JSON tasks into the Manifest. (Do NOT let the skill create `task.md`).
+2. Call `update_blueprint` MCP tool — pass the full SPEC content (business rules, user flows, UI/UX) and full ARCHITECTURE content (tech stack, data models, API contracts) extracted from the brainstorming session. This triggers `rules.md` generation automatically.
+3. REQUIRED SKILL: Invoke `writing-plans` to convert the scope into a strict JSON task list. The plan must include an `oracle_tasks` JSON block at the end (see writing-plans Oracle Integration section).
+4. ONCE THE PLAN IS APPROVED: Extract the `oracle_tasks` JSON array from the plan and call `modify_plan` MCP tool to inject the tasks into the Manifest.
 
 If "Add quick task": 
 1. Ask the user what they want to add.
@@ -55,10 +60,23 @@ If "Advance task":
 
 If "Auto-Pilot":
 Loop as PM:
-1. Read the manifest via MCP to identify the next PENDING task.
+1. Call `get_current_task` MCP tool to get the active task ID, instruction content, and project progress. If `status` is `ALL_DONE`, stop the loop.
 2. REQUIRED SKILL: Invoke `subagent-driven-development` or `executing-plans` to execute it.
    - *Override Note for AI:* Tell the subagent to use `manifest.yaml` as context, NOT `task.md`.
    - *Rule Override:* All subagents MUST adhere to the lazy senior dev principles defined in `ponytail`.
 3. REQUIRED SKILL: Invoke `verification-before-completion` to run tests/linters.
 4. REQUIRED SKILL: Invoke `ponytail-review` to strip any unnecessary abstractions.
 5. If it passes, call `advance_task` MCP tool to mark it done in the Manifest. Loop back to step 1.
+
+If "Research Mode (Data Science / Notebooks)":
+1. In `.engine/manifest.yaml`, set `mode: research` under `meta:` — disables strict verify requirements.
+2. Tasks are experiments, not features. Use desc like "Explore correlation in dataset.ipynb".
+3. `file` can be a `.ipynb`, `.r`, or `.py` path. `verify_command` in `check_status` is optional.
+4. Call `advance_task` when the experiment yields a clear finding — commit notebook + outputs.
+5. ponytail-review is skipped in research mode (exploratory work intentionally tries many approaches).
+
+If "Import Project (Brownfield)":
+1. Call `import_project` MCP tool to scan the existing codebase file structure.
+2. Review the directory map returned — identify the top 3–5 feature areas to work on first.
+3. REQUIRED SKILL: Invoke `writing-plans` to create a task plan for those areas with oracle_tasks JSON.
+4. ONCE APPROVED: Call `modify_plan` MCP tool to inject the tasks into the Manifest.

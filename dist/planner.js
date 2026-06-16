@@ -37,6 +37,14 @@ exports.Planner = void 0;
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
 const yaml = __importStar(require("yaml"));
+// Mirrors the same check in controller.ts:getActiveTaskContent (GAP-13)
+// Prevents path traversal when task IDs are used in file paths
+const VALID_TASK_ID = /^[a-zA-Z0-9._-]+$/;
+function validateTaskId(id) {
+    if (!VALID_TASK_ID.test(id)) {
+        throw new Error(`Invalid taskId "${id}": only alphanumeric, dot, underscore, and dash are allowed.`);
+    }
+}
 class Planner {
     enginePath;
     constructor(workspaceDir) {
@@ -52,13 +60,27 @@ class Planner {
         if (!fs.existsSync(tasksDir))
             fs.mkdirSync(tasksDir);
         for (const task of tasks) {
+            validateTaskId(task.id);
             manifest.tasks.push({
                 id: task.id,
                 file: task.file,
+                ...(task.files?.length ? { files: task.files } : {}),
                 desc: task.desc,
                 status: 'PENDING'
             });
-            fs.writeFileSync(path.join(tasksDir, `task-${task.id}.md`), `# Task ${task.id}: ${task.desc}\n\n${task.instruction}`, 'utf8');
+            const filesList = task.files?.length
+                ? task.files.map(f => `- \`${f}\``).join('\n')
+                : `- \`${task.file}\``;
+            fs.writeFileSync(path.join(tasksDir, `task-${task.id}.md`), `# Task ${task.id}: ${task.desc}\n\n**Files:**\n${filesList}\n\n${task.instruction}`, 'utf8');
+        }
+        // Auto-advance placeholder 'setup' task when real tasks are first injected.
+        // Keeps manifest in sync after the brainstorm → modify_plan flow.
+        const currentTask = manifest.tasks.find((t) => t.id === manifest.meta.currentTaskId);
+        if (manifest.meta.currentTaskId === 'setup' &&
+            currentTask?.status === 'PENDING' &&
+            tasks.length > 0) {
+            currentTask.status = 'DONE';
+            manifest.meta.currentTaskId = tasks[0].id;
         }
         fs.writeFileSync(manifestPath, yaml.stringify(manifest), 'utf8');
     }
@@ -81,6 +103,7 @@ class Planner {
             // Target task not found — no-op
             return;
         }
+        validateTaskId(newTaskId);
         // Insert the blocking task BEFORE the target task
         manifest.tasks.splice(targetIndex, 0, {
             id: newTaskId,

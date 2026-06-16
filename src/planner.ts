@@ -4,9 +4,19 @@ import * as yaml from 'yaml';
 
 export interface PlannedTask {
   id: string;
-  file: string;
+  file: string;         // primary file
+  files?: string[];     // all files touched (monorepo / multi-file tasks)
   desc: string;
   instruction: string;
+}
+
+// Mirrors the same check in controller.ts:getActiveTaskContent (GAP-13)
+// Prevents path traversal when task IDs are used in file paths
+const VALID_TASK_ID = /^[a-zA-Z0-9._-]+$/;
+function validateTaskId(id: string): void {
+  if (!VALID_TASK_ID.test(id)) {
+    throw new Error(`Invalid taskId "${id}": only alphanumeric, dot, underscore, and dash are allowed.`);
+  }
 }
 
 export class Planner {
@@ -27,16 +37,23 @@ export class Planner {
     if (!fs.existsSync(tasksDir)) fs.mkdirSync(tasksDir);
 
     for (const task of tasks) {
+      validateTaskId(task.id);
+
       manifest.tasks.push({
         id: task.id,
         file: task.file,
+        ...(task.files?.length ? { files: task.files } : {}),
         desc: task.desc,
         status: 'PENDING'
       });
 
+      const filesList = task.files?.length
+        ? task.files.map(f => `- \`${f}\``).join('\n')
+        : `- \`${task.file}\``;
+
       fs.writeFileSync(
         path.join(tasksDir, `task-${task.id}.md`),
-        `# Task ${task.id}: ${task.desc}\n\n${task.instruction}`,
+        `# Task ${task.id}: ${task.desc}\n\n**Files:**\n${filesList}\n\n${task.instruction}`,
         'utf8'
       );
     }
@@ -75,6 +92,8 @@ export class Planner {
       // Target task not found — no-op
       return;
     }
+
+    validateTaskId(newTaskId);
 
     // Insert the blocking task BEFORE the target task
     manifest.tasks.splice(targetIndex, 0, {

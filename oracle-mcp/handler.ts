@@ -58,6 +58,16 @@ export class OracleMcpHandler {
           return { content: [{ type: 'text', text }] };
         }
 
+        case 'get_current_task': {
+          const text = await oracle.handleCommand('/get-current-task');
+          return { content: [{ type: 'text', text }] };
+        }
+
+        case 'import_project': {
+          const text = await oracle.handleCommand('/import-project');
+          return { content: [{ type: 'text', text }] };
+        }
+
         default:
           return {
             content: [{ type: 'text', text: `Unknown tool: ${toolName}` }],
