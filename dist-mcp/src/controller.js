@@ -120,6 +120,10 @@ class TaskController {
         return yaml.parse(content);
     }
     getActiveTaskContent(taskId) {
+        // GAP-13: Validate taskId to prevent path traversal (e.g. "../../etc/passwd")
+        if (!/^[a-zA-Z0-9._-]+$/.test(taskId)) {
+            throw new Error(`Invalid taskId "${taskId}": only alphanumeric, dot, underscore, and dash are allowed.`);
+        }
         return fs.readFileSync(path.join(this.enginePath, 'tasks', `task-${taskId}.md`), 'utf8');
     }
     advanceTask(summary) {

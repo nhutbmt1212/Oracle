@@ -7,15 +7,24 @@ export interface McpToolResult {
 
 export class OracleMcpHandler {
   private fallbackDir: string;
+  // GAP-09: Cache instances per workspaceDir to avoid recreating on every call
+  private static instanceCache = new Map<string, OracleExtension>();
 
   constructor(fallbackDir: string) {
     this.fallbackDir = fallbackDir;
   }
 
+  private getOrCreateOracle(workspaceDir: string): OracleExtension {
+    if (!OracleMcpHandler.instanceCache.has(workspaceDir)) {
+      OracleMcpHandler.instanceCache.set(workspaceDir, new OracleExtension(workspaceDir));
+    }
+    return OracleMcpHandler.instanceCache.get(workspaceDir)!;
+  }
+
   public async callTool(toolName: string, args: Record<string, any>): Promise<McpToolResult> {
     // workspaceDir passed by AI per-call takes priority; fallback to server CWD
     const workspaceDir: string = args.workspaceDir || this.fallbackDir;
-    const oracle = new OracleExtension(workspaceDir);
+    const oracle = this.getOrCreateOracle(workspaceDir);
 
     try {
       switch (toolName) {

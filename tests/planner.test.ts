@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
+import * as yaml from 'yaml';
 import { Planner } from '../src/planner';
 
 describe('Planner', () => {
@@ -54,5 +55,58 @@ tasks:
 
     const taskContent = fs.readFileSync(path.join(tasksDir, files[0]), 'utf8');
     expect(taskContent).toContain('Implement auth with unit tests');
+  });
+
+  it('should auto-advance setup task to DONE when real tasks are injected', async () => {
+    fs.writeFileSync(path.join(engineDir, 'manifest.yaml'), `
+meta:
+  name: TestApp
+  techStack: TypeScript
+  currentTaskId: setup
+tasks:
+  - id: setup
+    file: project-root
+    desc: Initial project setup
+    status: PENDING
+`, 'utf8');
+
+    const planner = new Planner(testDir);
+    await planner.mutatePlan([
+      { id: '1.1', file: 'src/auth.ts', desc: 'Add auth', instruction: 'Implement auth.' },
+      { id: '1.2', file: 'src/db.ts',   desc: 'Add DB',   instruction: 'Implement DB.' },
+    ]);
+
+    const content = fs.readFileSync(path.join(engineDir, 'manifest.yaml'), 'utf8');
+    const manifest = yaml.parse(content);
+
+    const setupTask = manifest.tasks.find((t: any) => t.id === 'setup');
+    expect(setupTask?.status).toBe('DONE');
+    expect(manifest.meta.currentTaskId).toBe('1.1');
+  });
+
+  it('should NOT auto-advance when currentTaskId is not setup', async () => {
+    fs.writeFileSync(path.join(engineDir, 'manifest.yaml'), `
+meta:
+  name: TestApp
+  techStack: TypeScript
+  currentTaskId: "1.1"
+tasks:
+  - id: "1.1"
+    file: src/auth.ts
+    desc: Add auth
+    status: PENDING
+`, 'utf8');
+
+    const planner = new Planner(testDir);
+    await planner.mutatePlan([
+      { id: '2.1', file: 'src/cache.ts', desc: 'Add cache', instruction: 'Implement cache.' },
+    ]);
+
+    const content = fs.readFileSync(path.join(engineDir, 'manifest.yaml'), 'utf8');
+    const manifest = yaml.parse(content);
+
+    expect(manifest.meta.currentTaskId).toBe('1.1');
+    const task11 = manifest.tasks.find((t: any) => t.id === '1.1');
+    expect(task11?.status).toBe('PENDING');
   });
 });

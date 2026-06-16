@@ -13,12 +13,15 @@ vi.mock('../src/controller', () => ({
 vi.mock('../src/watcher', () => ({
   Watcher: vi.fn().mockImplementation(() => ({
     getWorkspaceDiff: vi.fn().mockResolvedValue('diff --git a/src/db.ts b/src/db.ts\n+const x=1;'),
-    rollback: vi.fn().mockResolvedValue(undefined)
+    rollback: vi.fn().mockResolvedValue(undefined),
+    createSnapshot: vi.fn().mockResolvedValue(undefined)  // GAP-07: mock added
   }))
 }));
 vi.mock('../src/rulesManager', () => ({
   RulesManager: vi.fn().mockImplementation(() => ({
-    updateActiveTaskRules: vi.fn()
+    buildGenerationPrompt: vi.fn().mockReturnValue('\n---\n⚡ RULES GENERATION REQUIRED\n'),
+    updateActiveTaskSection: vi.fn(),
+    validateRules: vi.fn().mockReturnValue({ valid: true, missingSections: [] }),
   }))
 }));
 vi.mock('../src/analyst', () => ({
@@ -135,5 +138,43 @@ describe('OracleExtension handleCommand', () => {
     expect(updatedContext).toBe('summarized context');
     
     fs.rmSync(testDir, { recursive: true, force: true });
+  });
+
+  it('should sync rules.md and report auto-advance when modify-plan transitions from setup', async () => {
+    const { TaskController } = await import('../src/controller');
+    const { RulesManager } = await import('../src/rulesManager');
+    const { Planner } = await import('../src/planner');
+
+    const mockUpdateActiveTaskSection = vi.fn();
+
+    vi.mocked(RulesManager).mockImplementationOnce(() => ({
+      buildGenerationPrompt: vi.fn().mockReturnValue(''),
+      updateActiveTaskSection: mockUpdateActiveTaskSection,
+      validateRules: vi.fn().mockReturnValue({ valid: true, missingSections: [] }),
+    }) as any);
+
+    vi.mocked(TaskController).mockImplementationOnce(() => ({
+      init: vi.fn(),
+      // First call (before mutatePlan): setup is current
+      // Second call (after mutatePlan): auto-advanced to 1.1
+      getManifest: vi.fn()
+        .mockReturnValueOnce({ meta: { currentTaskId: 'setup' }, tasks: [] })
+        .mockReturnValueOnce({ meta: { currentTaskId: '1.1' }, tasks: [] }),
+      getActiveTaskContent: vi.fn().mockReturnValue('Implement src/auth.ts'),
+      advanceTask: vi.fn().mockReturnValue(null),
+      incrementRetry: vi.fn().mockReturnValue(0),
+    }) as any);
+
+    vi.mocked(Planner).mockImplementationOnce(() => ({
+      mutatePlan: vi.fn().mockResolvedValue(undefined),
+      insertBlockingTask: vi.fn().mockResolvedValue(undefined),
+    }) as any);
+
+    const ext = new OracleExtension('/mock');
+    const tasks = [{ id: '1.1', file: 'src/auth.ts', desc: 'Auth', instruction: 'Do auth.' }];
+    const result = await ext.handleCommand('/modify-plan', JSON.stringify(tasks));
+
+    expect(result).toContain('Auto-advanced');
+    expect(mockUpdateActiveTaskSection).toHaveBeenCalledWith('1.1', 'Implement src/auth.ts');
   });
 });

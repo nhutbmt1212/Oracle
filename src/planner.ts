@@ -41,6 +41,18 @@ export class Planner {
       );
     }
 
+    // Auto-advance placeholder 'setup' task when real tasks are first injected.
+    // Keeps manifest in sync after the brainstorm → modify_plan flow.
+    const currentTask = manifest.tasks.find((t: any) => t.id === manifest.meta.currentTaskId);
+    if (
+      manifest.meta.currentTaskId === 'setup' &&
+      currentTask?.status === 'PENDING' &&
+      tasks.length > 0
+    ) {
+      currentTask.status = 'DONE';
+      manifest.meta.currentTaskId = tasks[0].id;
+    }
+
     fs.writeFileSync(manifestPath, yaml.stringify(manifest), 'utf8');
   }
   /**
@@ -69,7 +81,7 @@ export class Planner {
       id: newTaskId,
       file: 'auto-determined',
       desc: desc,
-      status: 'pending'
+      status: 'PENDING'  // GAP-11 fix: must match Manifest interface 'PENDING' | 'DONE'
     });
 
     // Shift current execution pointer to the new blocking task

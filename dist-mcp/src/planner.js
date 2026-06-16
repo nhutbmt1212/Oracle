@@ -86,7 +86,7 @@ class Planner {
             id: newTaskId,
             file: 'auto-determined',
             desc: desc,
-            status: 'pending'
+            status: 'PENDING' // GAP-11 fix: must match Manifest interface 'PENDING' | 'DONE'
         });
         // Shift current execution pointer to the new blocking task
         manifest.meta.currentTaskId = newTaskId;

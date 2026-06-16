@@ -48,6 +48,19 @@ class AnalystAI {
         // Placeholder to execute real LLM check when integrated with IDE API key
         return this.validateDiffMock(diff, taskInstructions);
     }
+    async summarizeContext(contextContent) {
+        const chunks = contextContent.split('\n## Task ');
+        if (chunks.length <= 4) {
+            // 1 header chunk + up to 3 task chunks -> no need to summarize
+            return contextContent;
+        }
+        const header = chunks[0];
+        const recentTasks = chunks.slice(-3);
+        // In a real implementation, we would pass chunks.slice(1, -3) to an LLM to generate a summary.
+        // For now, we just insert a placeholder summary.
+        const summaryBlock = '\n[SUMMARIZED OLD TASKS]\nOlder tasks have been completed and archived to save context.\n';
+        return header + summaryBlock + '\n## Task ' + recentTasks.join('\n## Task ');
+    }
 }
 exports.AnalystAI = AnalystAI;
 //# sourceMappingURL=analyst.js.map

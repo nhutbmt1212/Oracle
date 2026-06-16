@@ -55,13 +55,21 @@ class TaskController {
             const { execSync } = require('child_process');
             try {
                 execSync('git init', { cwd: this.workspaceDir });
-                const gitignorePath = path.join(this.workspaceDir, '.gitignore');
-                if (!fs.existsSync(gitignorePath)) {
-                    fs.writeFileSync(gitignorePath, 'node_modules\n.env\ndist\nbuild\n.DS_Store\n', 'utf8');
-                }
             }
             catch (e) {
                 console.error('Failed to auto-init git:', e);
+            }
+        }
+        // Ensure .engine is not ignored so manifest states are committed automatically
+        const gitignorePath = path.join(this.workspaceDir, '.gitignore');
+        if (!fs.existsSync(gitignorePath)) {
+            fs.writeFileSync(gitignorePath, 'node_modules\n.env\ndist\nbuild\n.DS_Store\n', 'utf8');
+        }
+        else {
+            let ignoreContent = fs.readFileSync(gitignorePath, 'utf8');
+            if (ignoreContent.includes('.engine')) {
+                ignoreContent = ignoreContent.replace(/^.*\.engine.*$/gm, '');
+                fs.writeFileSync(gitignorePath, ignoreContent, 'utf8');
             }
         }
         if (!fs.existsSync(this.enginePath)) {
@@ -112,6 +120,10 @@ class TaskController {
         return yaml.parse(content);
     }
     getActiveTaskContent(taskId) {
+        // GAP-13: Validate taskId to prevent path traversal (e.g. "../../etc/passwd")
+        if (!/^[a-zA-Z0-9._-]+$/.test(taskId)) {
+            throw new Error(`Invalid taskId "${taskId}": only alphanumeric, dot, underscore, and dash are allowed.`);
+        }
         return fs.readFileSync(path.join(this.enginePath, 'tasks', `task-${taskId}.md`), 'utf8');
     }
     advanceTask(summary) {
@@ -164,6 +176,18 @@ class TaskController {
             return readyTasks[0].id;
         }
         return null;
+    }
+    incrementRetry() {
+        const manifest = this.getManifest();
+        const currentId = manifest.meta.currentTaskId;
+        if (currentId === 'ALL_DONE')
+            return 0;
+        const currentTask = manifest.tasks.find(t => t.id === currentId);
+        if (!currentTask)
+            return 0;
+        currentTask.retryCount = (currentTask.retryCount || 0) + 1;
+        fs.writeFileSync(path.join(this.enginePath, 'manifest.yaml'), yaml.stringify(manifest), 'utf8');
+        return currentTask.retryCount;
     }
 }
 exports.TaskController = TaskController;

@@ -7,7 +7,7 @@ export interface McpTool {
 export const ORACLE_TOOLS: McpTool[] = [
   {
     name: 'init_project',
-    description: 'Initialize the Project Oracle engine for the current workspace. Creates .engine/manifest.yaml with task tracking structures.',
+    description: 'Initialize the Project Oracle engine for the current workspace. Creates .engine/manifest.yaml with task tracking structures. IMPORTANT: The response will contain a ⚡ RULES GENERATION REQUIRED block — you MUST execute it immediately by writing .gemini/rules.md as instructed.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -69,7 +69,7 @@ export const ORACLE_TOOLS: McpTool[] = [
   },
   {
     name: 'update_blueprint',
-    description: 'Update the core product specification (SPEC.md) and technical architecture (ARCHITECTURE.md). Use this after brainstorming with the user.',
+    description: 'Update the core product specification (SPEC.md) and technical architecture (ARCHITECTURE.md). Use this after brainstorming with the user. IMPORTANT: The response will contain a ⚡ RULES GENERATION REQUIRED block — you MUST execute it by reading .engine/SPEC.md and .engine/ARCHITECTURE.md then writing .gemini/rules.md as instructed.',
     inputSchema: {
       type: 'object',
       properties: {

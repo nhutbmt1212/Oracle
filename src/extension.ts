@@ -1,3 +1,6 @@
+import * as fs from 'fs';
+import * as path from 'path';
+import { execSync } from 'child_process';
 import { TaskController } from './controller';
 import { Watcher } from './watcher';
 import { RulesManager } from './rulesManager';
@@ -20,30 +23,32 @@ export class OracleExtension {
   }
 
   public async handleCommand(command: string, ...args: string[]): Promise<string> {
+    const safeRead = (p: string) => fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '';
+
     switch (command) {
       case '/init-project': {
         this.controller.init(args[0] || 'App', args[1] || 'NodeJS');
         const manifest = this.controller.getManifest();
-        const activeContent = this.controller.getActiveTaskContent(manifest.meta.currentTaskId);
-        
-        const fs = require('fs');
-        const path = require('path');
-        const safeRead = (p: string) => fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '';
-        const enginePath = path.join(args[2] || this.controller['workspaceDir'] || process.cwd(), '.engine');
-        const specContent = safeRead(path.join(enginePath, 'SPEC.md'));
-        const archContent = safeRead(path.join(enginePath, 'ARCHITECTURE.md'));
-
-        this.rulesManager.updateActiveTaskRules(manifest.meta.currentTaskId, activeContent, '', specContent, archContent);
-        return 'Project initialized with Oracle task structures.';
+        const genPrompt = this.rulesManager.buildGenerationPrompt({
+          projectName: manifest.meta.name,
+          techStack: manifest.meta.techStack,
+          isDraft: true,
+          taskId: manifest.meta.currentTaskId,
+        });
+        return `Project initialized with Oracle task structures.\n${genPrompt}`;
       }
 
       case '/check-status': {
         const verifyCommand = args[0];
-        
+        const rulesValidation = this.rulesManager.validateRules();
+        const rulesWarning = rulesValidation.valid
+          ? ''
+          : `⚠️ WARNING: .gemini/rules.md is incomplete. Missing: ${rulesValidation.missingSections.join(', ')}. Run \`update_blueprint\` to regenerate.\n\n`;
+
         if (verifyCommand) {
-          const { execSync } = require('child_process');
           try {
-            execSync(verifyCommand, { cwd: this.controller['workspaceDir'], stdio: 'pipe' });
+            // GAP-14: added timeout: 30s to prevent extension freeze on hanging commands
+            execSync(verifyCommand, { cwd: this.controller['workspaceDir'], stdio: 'pipe', timeout: 30000 });
           } catch (error: any) {
             const retryCount = this.controller.incrementRetry();
             if (retryCount >= 3) {
@@ -64,7 +69,7 @@ export class OracleExtension {
           }
           return `ALERT: ${result.reason}`;
         }
-        return `Current task ${curManifest.meta.currentTaskId} is on track!`;
+        return `${rulesWarning}Current task ${curManifest.meta.currentTaskId} is on track!`;
       }
 
       case '/revert-task': {
@@ -79,8 +84,27 @@ export class OracleExtension {
         if (!tasksJson) return 'ALERT: /modify-plan requires a JSON string of tasks.';
         try {
           const tasks = JSON.parse(tasksJson);
+
+          // Capture currentTaskId before mutation to detect auto-advance
+          const manifestBefore = this.controller.getManifest();
+          const prevTaskId = manifestBefore.meta.currentTaskId;
+
           await this.planner.mutatePlan(tasks);
-          return `Plan updated successfully with ${tasks.length} new tasks.`;
+
+          // Sync rules.md if setup auto-advanced to first real task
+          const manifestAfter = this.controller.getManifest();
+          const newTaskId = manifestAfter.meta.currentTaskId;
+          const autoAdvanced = newTaskId !== prevTaskId;
+
+          if (autoAdvanced) {
+            const activeContent = this.controller.getActiveTaskContent(newTaskId);
+            this.rulesManager.updateActiveTaskSection(newTaskId, activeContent);
+          }
+
+          const advanceNote = autoAdvanced
+            ? ` Auto-advanced from '${prevTaskId}' → task '${newTaskId}'.`
+            : '';
+          return `Plan updated successfully with ${tasks.length} new tasks.${advanceNote}`;
         } catch (e) {
           return `ALERT: Failed to parse tasks JSON: ${(e as Error).message}`;
         }
@@ -90,35 +114,37 @@ export class OracleExtension {
         const spec = args[0] || '';
         const arch = args[1] || '';
         this.controller.updateBlueprint(spec, arch);
-        return 'Blueprint (SPEC and ARCHITECTURE) updated successfully.';
+        const blueprintManifest = this.controller.getManifest();
+        const blueprintPrompt = this.rulesManager.buildGenerationPrompt({
+          projectName: blueprintManifest.meta.name,
+          techStack: blueprintManifest.meta.techStack,
+          isDraft: false,
+        });
+        return `Blueprint (SPEC and ARCHITECTURE) updated successfully.\n${blueprintPrompt}`;
       }
 
       case '/advance-task': {
         const summary = args[0] || 'No summary provided.';
         const manifestBefore = this.controller.getManifest();
         const oldTaskId = manifestBefore.meta.currentTaskId;
+        // GAP-07: Create git stash snapshot BEFORE committing so revert_task can restore it
+        await this.watcher.createSnapshot(oldTaskId);
         const nextId = this.controller.advanceTask(summary);
-        
-        const fs = require('fs');
-        const path = require('path');
-        const safeRead = (p: string) => fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '';
+
         const enginePath = path.join(this.controller['workspaceDir'] || process.cwd(), '.engine');
         let contextContent = safeRead(path.join(enginePath, 'context.md'));
-        
+
         if (contextContent.split('\n').length > 100) {
           contextContent = await this.analyst.summarizeContext(contextContent);
           fs.writeFileSync(path.join(enginePath, 'context.md'), contextContent, 'utf8');
         }
 
-        const specContent = safeRead(path.join(enginePath, 'SPEC.md'));
-        const archContent = safeRead(path.join(enginePath, 'ARCHITECTURE.md'));
-
         if (nextId) {
           const activeContent = this.controller.getActiveTaskContent(nextId);
-          this.rulesManager.updateActiveTaskRules(nextId, activeContent, contextContent, specContent, archContent);
+          this.rulesManager.updateActiveTaskSection(nextId, activeContent, contextContent);
           return `Advanced from task ${oldTaskId} to task ${nextId}. Snapshot created.`;
         } else {
-          this.rulesManager.updateActiveTaskRules('DONE', 'All tasks completed. Congratulations!', contextContent, specContent, archContent);
+          this.rulesManager.updateActiveTaskSection('DONE', 'All tasks completed. Congratulations!', contextContent);
           return `Advanced task ${oldTaskId}. No more tasks! Project completed.`;
         }
       }

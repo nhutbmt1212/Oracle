@@ -8,10 +8,11 @@ exports.ORACLE_TOOLS = [
         inputSchema: {
             type: 'object',
             properties: {
+                workspaceDir: { type: 'string', description: 'Absolute path to the project workspace folder being initialized. ALWAYS pass the current open workspace path here.' },
                 projectName: { type: 'string', description: 'The name of the project.' },
                 techStack: { type: 'string', description: 'Tech stack used (e.g. NodeJS, Python, TypeScript).' }
             },
-            required: ['projectName']
+            required: ['workspaceDir', 'projectName']
         }
     },
     {
@@ -20,8 +21,10 @@ exports.ORACLE_TOOLS = [
         inputSchema: {
             type: 'object',
             properties: {
+                workspaceDir: { type: 'string', description: 'Absolute path to the project workspace folder. ALWAYS pass the current open workspace path here.' },
                 verifyCommand: { type: 'string', description: 'Optional terminal command to check syntax/tests (e.g. "npm run tsc -- --noEmit" or "npm run lint"). Keep it fast.' }
-            }
+            },
+            required: ['workspaceDir']
         }
     },
     {
@@ -30,9 +33,10 @@ exports.ORACLE_TOOLS = [
         inputSchema: {
             type: 'object',
             properties: {
+                workspaceDir: { type: 'string', description: 'Absolute path to the project workspace folder. ALWAYS pass the current open workspace path here.' },
                 taskId: { type: 'string', description: 'The task ID whose snapshot to restore (e.g. "1.1").' }
             },
-            required: ['taskId']
+            required: ['workspaceDir', 'taskId']
         }
     },
     {
@@ -41,6 +45,7 @@ exports.ORACLE_TOOLS = [
         inputSchema: {
             type: 'object',
             properties: {
+                workspaceDir: { type: 'string', description: 'Absolute path to the project workspace folder. ALWAYS pass the current open workspace path here.' },
                 tasks: {
                     type: 'array',
                     description: 'List of tasks to append',
@@ -56,7 +61,7 @@ exports.ORACLE_TOOLS = [
                     }
                 }
             },
-            required: ['tasks']
+            required: ['workspaceDir', 'tasks']
         }
     },
     {
@@ -65,10 +70,11 @@ exports.ORACLE_TOOLS = [
         inputSchema: {
             type: 'object',
             properties: {
+                workspaceDir: { type: 'string', description: 'Absolute path to the project workspace folder. ALWAYS pass the current open workspace path here.' },
                 specContent: { type: 'string', description: 'Full markdown content for SPEC.md (Business Rules, User Flows, etc.)' },
                 archContent: { type: 'string', description: 'Full markdown content for ARCHITECTURE.md (Tech Stack, DB Schema, API Contracts)' }
             },
-            required: ['specContent', 'archContent']
+            required: ['workspaceDir', 'specContent', 'archContent']
         }
     },
     {
@@ -77,12 +83,13 @@ exports.ORACLE_TOOLS = [
         inputSchema: {
             type: 'object',
             properties: {
+                workspaceDir: { type: 'string', description: 'Absolute path to the project workspace folder. ALWAYS pass the current open workspace path here.' },
                 summary: {
                     type: 'string',
                     description: 'A summary of what was accomplished in this task, which will be saved to context for future tasks to read.'
                 }
             },
-            required: ['summary']
+            required: ['workspaceDir', 'summary']
         }
     }
 ];
