@@ -7,7 +7,7 @@ export interface McpToolResult {
 
 export class OracleMcpHandler {
   private fallbackDir: string;
-  // GAP-09: Cache instances per workspaceDir to avoid recreating on every call
+  // Cache OracleExtension instances per workspace — avoids reconstruction overhead on each MCP call
   private static instanceCache = new Map<string, OracleExtension>();
 
   constructor(fallbackDir: string) {

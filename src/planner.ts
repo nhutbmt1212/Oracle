@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as yaml from 'yaml';
+import { validateTaskId } from './utils';
 
 export interface PlannedTask {
   id: string;
@@ -10,14 +11,6 @@ export interface PlannedTask {
   instruction: string;
 }
 
-// Mirrors the same check in controller.ts:getActiveTaskContent (GAP-13)
-// Prevents path traversal when task IDs are used in file paths
-const VALID_TASK_ID = /^[a-zA-Z0-9._-]+$/;
-function validateTaskId(id: string): void {
-  if (!VALID_TASK_ID.test(id)) {
-    throw new Error(`Invalid taskId "${id}": only alphanumeric, dot, underscore, and dash are allowed.`);
-  }
-}
 
 export class Planner {
   private enginePath: string;

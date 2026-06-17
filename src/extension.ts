@@ -6,6 +6,7 @@ import { Watcher } from './watcher';
 import { RulesManager } from './rulesManager';
 import { AnalystAI } from './analyst';
 import { Planner } from './planner';
+import { TASK_ID_ALL_DONE } from './utils';
 
 export class OracleExtension {
   private controller: TaskController;
@@ -50,22 +51,23 @@ export class OracleExtension {
 
         if (verifyCommand) {
           try {
-            // GAP-14: added timeout: 30s to prevent extension freeze on hanging commands
-            execSync(verifyCommand, { cwd: this.controller['workspaceDir'], stdio: 'pipe', timeout: 30000 });
-          } catch (error: any) {
+            // Timeout: 30s prevents the extension freezing on hanging commands
+            execSync(verifyCommand, { cwd: this.controller.getWorkspaceDir(), stdio: 'pipe', timeout: 30000 });
+          } catch (error: unknown) {
             const retryCount = this.controller.incrementRetry();
             if (retryCount >= 3) {
-              const cbManifest = this.controller.getManifest();
-              return `FATAL CIRCUIT BREAKER — Task '${cbManifest.meta.currentTaskId}' failed verification ${retryCount} times.\n\n**Suggested actions:**\n- Call \`revert_task\` with taskId '${cbManifest.meta.currentTaskId}' to restore last snapshot\n- Call \`modify_plan\` to break this task into smaller steps\n\nAuto-Pilot paused. Fix the issue before retrying.`;
+              const circuitManifest = this.controller.getManifest();
+              return `FATAL CIRCUIT BREAKER — Task '${circuitManifest.meta.currentTaskId}' failed verification ${retryCount} times.\n\n**Suggested actions:**\n- Call \`revert_task\` with taskId '${circuitManifest.meta.currentTaskId}' to restore last snapshot\n- Call \`modify_plan\` to break this task into smaller steps\n\nAuto-Pilot paused. Fix the issue before retrying.`;
             }
-            return `ALERT: Verification Command Failed!\n\nCommand: ${verifyCommand}\nError Output:\n${error.stdout?.toString()}\n${error.stderr?.toString()}`;
+            const execErr = error as { stdout?: Buffer; stderr?: Buffer };
+            return `ALERT: Verification Command Failed!\n\nCommand: ${verifyCommand}\nError Output:\n${execErr.stdout?.toString() ?? ''}\n${execErr.stderr?.toString() ?? ''}`;
           }
         }
 
         const diff = await this.watcher.getWorkspaceDiff();
         const curManifest = this.controller.getManifest();
 
-        if (curManifest.meta.currentTaskId === 'ALL_DONE') {
+        if (curManifest.meta.currentTaskId === TASK_ID_ALL_DONE) {
           return `${rulesWarning}✅ Project complete! All tasks are done.`;
         }
 
@@ -128,16 +130,13 @@ export class OracleExtension {
         const arch = args[1] || '';
         this.controller.updateBlueprint(spec, arch);
 
-        // T5: Record spec/arch file references in context.md for subagent visibility
-        const bpWorkspaceDir = this.controller['workspaceDir'] as string | undefined;
-        if (bpWorkspaceDir) {
-          const bpContextPath = path.join(bpWorkspaceDir, '.engine', 'context.md');
-          const specRef = `\n## Blueprint Updated (${new Date().toISOString()})\n- SPEC: .engine/SPEC.md\n- ARCHITECTURE: .engine/ARCHITECTURE.md\n`;
-          if (fs.existsSync(bpContextPath)) {
-            fs.appendFileSync(bpContextPath, specRef, 'utf8');
-          } else {
-            fs.writeFileSync(bpContextPath, `# Project Context\n${specRef}`, 'utf8');
-          }
+        // Record spec/arch file references in context.md for subagent visibility
+        const blueprintContextPath = path.join(this.controller.getWorkspaceDir(), '.engine', 'context.md');
+        const specRef = `\n## Blueprint Updated (${new Date().toISOString()})\n- SPEC: .engine/SPEC.md\n- ARCHITECTURE: .engine/ARCHITECTURE.md\n`;
+        if (fs.existsSync(blueprintContextPath)) {
+          fs.appendFileSync(blueprintContextPath, specRef, 'utf8');
+        } else {
+          fs.writeFileSync(blueprintContextPath, `# Project Context\n${specRef}`, 'utf8');
         }
 
         const blueprintManifest = this.controller.getManifest();
@@ -153,11 +152,11 @@ export class OracleExtension {
         const summary = args[0] || 'No summary provided.';
         const manifestBefore = this.controller.getManifest();
         const oldTaskId = manifestBefore.meta.currentTaskId;
-        // GAP-07: Create git stash snapshot BEFORE committing so revert_task can restore it
+        // Create snapshot BEFORE committing so revert_task can restore the pre-advance state
         await this.watcher.createSnapshot(oldTaskId);
         const nextId = this.controller.advanceTask(summary);
 
-        const enginePath = path.join(this.controller['workspaceDir'] || process.cwd(), '.engine');
+        const enginePath = path.join(this.controller.getWorkspaceDir(), '.engine');
         let contextContent = safeRead(path.join(enginePath, 'context.md'));
 
         if (contextContent.split('\n').length > 50) {
@@ -179,10 +178,10 @@ export class OracleExtension {
       }
 
       case '/get-current-task': {
-        const gcManifest = this.controller.getManifest();
-        const currentId = gcManifest.meta.currentTaskId;
+        const manifest = this.controller.getManifest();
+        const currentId = manifest.meta.currentTaskId;
 
-        if (currentId === 'ALL_DONE') {
+        if (currentId === TASK_ID_ALL_DONE) {
           return JSON.stringify({ status: 'ALL_DONE', message: 'All tasks completed.' }, null, 2);
         }
 
@@ -193,13 +192,13 @@ export class OracleExtension {
           taskContent = raw.length > 1000
             ? raw.substring(0, 1000) + '\n...[truncated]'
             : raw;
-        } catch (e) {
+        } catch {
           taskContent = 'Task content not found.';
         }
 
-        const currentTask = gcManifest.tasks.find(t => t.id === currentId);
-        const gcTotal = gcManifest.tasks.length;
-        const gcDone = gcManifest.tasks.filter(t => t.status === 'DONE').length;
+        const currentTask = manifest.tasks.find(t => t.id === currentId);
+        const taskTotal = manifest.tasks.length;
+        const taskDone = manifest.tasks.filter(t => t.status === 'DONE').length;
 
         return JSON.stringify({
           taskId: currentId,
@@ -207,15 +206,14 @@ export class OracleExtension {
           file: currentTask?.file || '',
           retryCount: currentTask?.retryCount || 0,
           content: taskContent,
-          progress: { done: gcDone, total: gcTotal, pct: gcTotal > 0 ? Math.round((gcDone / gcTotal) * 100) : 0 },
-          projectName: gcManifest.meta.name,
-          techStack: gcManifest.meta.techStack,
+          progress: { done: taskDone, total: taskTotal, pct: taskTotal > 0 ? Math.round((taskDone / taskTotal) * 100) : 0 },
+          projectName: manifest.meta.name,
+          techStack: manifest.meta.techStack,
         }, null, 2);
       }
 
       case '/import-project': {
-        const wsDir = this.controller['workspaceDir'] as string | undefined;
-        if (!wsDir) return 'ALERT: Cannot determine workspace directory.';
+        const workspaceDir = this.controller.getWorkspaceDir();
 
         const codeExtensions = new Set([
           '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs',
@@ -239,12 +237,12 @@ export class OracleExtension {
               if (entry.isDirectory()) {
                 scan(full, depth + 1);
               } else if (codeExtensions.has(path.extname(entry.name))) {
-                files.push(path.relative(wsDir, full));
+                files.push(path.relative(workspaceDir, full));
               }
             }
           } catch { /* skip unreadable dirs */ }
         };
-        scan(wsDir, 0);
+        scan(workspaceDir, 0);
 
         if (files.length === 0) {
           return 'No code files found. Verify the workspace path or run init_project first.';

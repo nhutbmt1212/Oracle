@@ -53,7 +53,8 @@ async function copyToChat(text) {
         catch (_) { }
     }
     catch (err) {
-        vscode.window.showErrorMessage(`Oracle: Failed to copy to clipboard — ${err?.message ?? err}`);
+        const message = err instanceof Error ? err.message : String(err);
+        vscode.window.showErrorMessage(`Oracle: Failed to copy to clipboard — ${message}`);
     }
 }
 async function activate(context) {

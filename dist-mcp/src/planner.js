@@ -37,14 +37,7 @@ exports.Planner = void 0;
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
 const yaml = __importStar(require("yaml"));
-// Mirrors the same check in controller.ts:getActiveTaskContent (GAP-13)
-// Prevents path traversal when task IDs are used in file paths
-const VALID_TASK_ID = /^[a-zA-Z0-9._-]+$/;
-function validateTaskId(id) {
-    if (!VALID_TASK_ID.test(id)) {
-        throw new Error(`Invalid taskId "${id}": only alphanumeric, dot, underscore, and dash are allowed.`);
-    }
-}
+const utils_1 = require("./utils");
 class Planner {
     enginePath;
     constructor(workspaceDir) {
@@ -60,7 +53,7 @@ class Planner {
         if (!fs.existsSync(tasksDir))
             fs.mkdirSync(tasksDir);
         for (const task of tasks) {
-            validateTaskId(task.id);
+            (0, utils_1.validateTaskId)(task.id);
             manifest.tasks.push({
                 id: task.id,
                 file: task.file,
@@ -103,7 +96,7 @@ class Planner {
             // Target task not found — no-op
             return;
         }
-        validateTaskId(newTaskId);
+        (0, utils_1.validateTaskId)(newTaskId);
         // Insert the blocking task BEFORE the target task
         manifest.tasks.splice(targetIndex, 0, {
             id: newTaskId,

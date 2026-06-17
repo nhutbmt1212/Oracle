@@ -7,7 +7,8 @@ vi.mock('../src/controller', () => ({
     init: vi.fn(),
     getManifest: vi.fn().mockReturnValue({ meta: { currentTaskId: '1.1' }, tasks: [] }),
     getActiveTaskContent: vi.fn().mockReturnValue('Modify src/db.ts'),
-    advanceTask: vi.fn().mockReturnValue('1.2')
+    advanceTask: vi.fn().mockReturnValue('1.2'),
+    getWorkspaceDir: vi.fn().mockReturnValue('/mock')
   }))
 }));
 vi.mock('../src/watcher', () => ({
@@ -123,7 +124,7 @@ describe('OracleExtension handleCommand', () => {
     fs.writeFileSync(path.join(engineDir, 'context.md'), largeContext, 'utf8');
     
     vi.mocked(TaskController).mockImplementationOnce(() => ({
-      workspaceDir: testDir,
+      getWorkspaceDir: vi.fn().mockReturnValue(testDir),
       getManifest: vi.fn().mockReturnValue({ meta: { currentTaskId: '1.1' }, tasks: [] }),
       advanceTask: mockAdvance,
       getActiveTaskContent: vi.fn().mockReturnValue('')
@@ -210,7 +211,7 @@ describe('OracleExtension handleCommand', () => {
     fs.writeFileSync(pathMod.join(tmpDir, 'src', 'app.py'), 'x = 1');
 
     vi.mocked(TaskController).mockImplementationOnce(() => ({
-      workspaceDir: tmpDir,
+      getWorkspaceDir: vi.fn().mockReturnValue(tmpDir),
     }) as any);
 
     const ext = new OracleExtension('/mock');

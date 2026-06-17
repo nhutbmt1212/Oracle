@@ -60,13 +60,13 @@ If "Advance task":
 
 If "Auto-Pilot":
 Loop as PM:
-1. Call `get_current_task` MCP tool to get the active task ID, instruction content, and project progress. If `status` is `ALL_DONE`, stop the loop.
+1. Call `get_current_task` MCP tool to get the active task ID, instruction content, and project progress. If `status` is `ALL_DONE`, exit the loop and proceed to step 5.
 2. REQUIRED SKILL: Invoke `subagent-driven-development` or `executing-plans` to execute it.
    - *Override Note for AI:* Tell the subagent to use `manifest.yaml` as context, NOT `task.md`.
-   - *Rule Override:* All subagents MUST adhere to the lazy senior dev principles defined in `ponytail`.
+   - *Rule Override:* All subagents MUST follow ponytail principles **during** implementation — simplest solution, stdlib first, YAGNI.
 3. REQUIRED SKILL: Invoke `verification-before-completion` to run tests/linters.
-4. REQUIRED SKILL: Invoke `ponytail-review` to strip any unnecessary abstractions.
-5. If it passes, call `advance_task` MCP tool to mark it done in the Manifest. Loop back to step 1.
+4. Call `advance_task` MCP tool to mark it done. Loop back to step 1.
+5. (Once ALL_DONE) REQUIRED SKILL: Invoke `ponytail-audit` once across the full codebase to find any bloat accumulated during the sprint. Fix before declaring victory.
 
 If "Research Mode (Data Science / Notebooks)":
 1. In `.engine/manifest.yaml`, set `mode: research` under `meta:` — disables strict verify requirements.

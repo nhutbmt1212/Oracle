@@ -2,9 +2,10 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AnalystAI = void 0;
 class AnalystAI {
-    apiKey;
-    constructor(apiKey) {
-        this.apiKey = apiKey;
+    _apiKey;
+    /** Reserved for future LLM API integration. Currently uses mock diff validation. */
+    constructor(_apiKey) {
+        this._apiKey = _apiKey;
     }
     async validateDiffMock(diff, taskInstructions) {
         const modifiedFiles = [];

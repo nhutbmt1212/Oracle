@@ -34,15 +34,21 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.TaskController = void 0;
+const child_process_1 = require("child_process");
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
 const yaml = __importStar(require("yaml"));
+const utils_1 = require("./utils");
 class TaskController {
     workspaceDir;
     enginePath;
     constructor(workspaceDir) {
         this.workspaceDir = workspaceDir;
         this.enginePath = path.join(workspaceDir, '.engine');
+    }
+    /** Returns the workspace root directory this controller is bound to. */
+    getWorkspaceDir() {
+        return this.workspaceDir;
     }
     init(appName, techStack) {
         const manifestPath = path.join(this.enginePath, 'manifest.yaml');
@@ -124,10 +130,7 @@ class TaskController {
         return yaml.parse(content);
     }
     getActiveTaskContent(taskId) {
-        // GAP-13: Validate taskId to prevent path traversal (e.g. "../../etc/passwd")
-        if (!/^[a-zA-Z0-9._-]+$/.test(taskId)) {
-            throw new Error(`Invalid taskId "${taskId}": only alphanumeric, dot, underscore, and dash are allowed.`);
-        }
+        (0, utils_1.validateTaskId)(taskId);
         return fs.readFileSync(path.join(this.enginePath, 'tasks', `task-${taskId}.md`), 'utf8');
     }
     advanceTask(summary) {
@@ -147,14 +150,13 @@ class TaskController {
         else {
             fs.writeFileSync(contextPath, `# Project Context\n${contextEntry}`, 'utf8');
         }
-        // Git commit (we use child_process for real usage)
-        const { execSync } = require('child_process');
+        // Commit completed work so it's captured in the snapshot history
         try {
-            execSync('git add .', { cwd: this.workspaceDir });
-            execSync(`git commit -m "oracle: complete task ${currentId}"`, { cwd: this.workspaceDir });
+            (0, child_process_1.execSync)('git add .', { cwd: this.workspaceDir });
+            (0, child_process_1.execSync)(`git commit -m "oracle: complete task ${currentId}"`, { cwd: this.workspaceDir });
         }
-        catch (e) {
-            // Ignored for tests or if git is not initialized
+        catch {
+            // Ignored: git may not be initialized or workspace may be clean
         }
         // Find next ready tasks
         const readyTasks = this.getReadyTasks(manifest);
@@ -175,7 +177,7 @@ class TaskController {
             manifest.meta.currentTaskId = readyTasksForMeta[0].id;
         }
         else {
-            manifest.meta.currentTaskId = 'ALL_DONE';
+            manifest.meta.currentTaskId = utils_1.TASK_ID_ALL_DONE;
         }
         fs.writeFileSync(path.join(this.enginePath, 'manifest.yaml'), yaml.stringify(manifest), 'utf8');
         fs.writeFileSync(path.join(this.workspaceDir, 'STATUS.md'), statusMd, 'utf8');
@@ -187,7 +189,7 @@ class TaskController {
     incrementRetry() {
         const manifest = this.getManifest();
         const currentId = manifest.meta.currentTaskId;
-        if (currentId === 'ALL_DONE')
+        if (currentId === utils_1.TASK_ID_ALL_DONE)
             return 0;
         const currentTask = manifest.tasks.find(t => t.id === currentId);
         if (!currentTask)

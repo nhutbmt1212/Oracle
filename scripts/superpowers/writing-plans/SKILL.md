@@ -135,6 +135,13 @@ If you find issues, fix them inline. No need to re-review — just fix and move 
 
 If Oracle is active (`.engine/manifest.yaml` exists in the workspace), append an `oracle_tasks` JSON block at the **end** of the plan document. This is consumed directly by the `modify_plan` MCP tool — no manual conversion needed:
 
+**⚡ Ponytail Gate — run this BEFORE emitting oracle_tasks:**
+For each proposed task, challenge it with three questions:
+1. **YAGNI?** — Is this needed *right now*, or is it speculative? → Delete if speculative.
+2. **Mergeable?** — Do two adjacent tasks touch the same module or file? → Merge into one.
+3. **Stdlib replacement?** — Does the instruction describe custom code that a standard library or native API already handles? → Simplify the instruction or remove the task.
+Only tasks that survive all three go into the JSON.
+
 ```json
 {
   "oracle_tasks": [

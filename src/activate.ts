@@ -12,8 +12,9 @@ export async function copyToChat(text: string): Promise<void> {
     await vscode.env.clipboard.writeText(text);
     vscode.window.showInformationMessage(`Copied: "${text}". Please paste (Ctrl+V) into the AI Chat!`);
     try { vscode.commands.executeCommand('workbench.panel.chat.view.focus'); } catch (_) {}
-  } catch (err: any) {
-    vscode.window.showErrorMessage(`Oracle: Failed to copy to clipboard — ${err?.message ?? err}`);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    vscode.window.showErrorMessage(`Oracle: Failed to copy to clipboard — ${message}`);
   }
 }
 

@@ -1,6 +1,8 @@
+import { execSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as yaml from 'yaml';
+import { validateTaskId, TASK_ID_ALL_DONE } from './utils';
 
 export interface Manifest {
   meta: {
@@ -26,6 +28,11 @@ export class TaskController {
 
   constructor(private workspaceDir: string) {
     this.enginePath = path.join(workspaceDir, '.engine');
+  }
+
+  /** Returns the workspace root directory this controller is bound to. */
+  public getWorkspaceDir(): string {
+    return this.workspaceDir;
   }
 
   public init(appName: string, techStack: string): void {
@@ -133,10 +140,7 @@ export class TaskController {
   }
 
   public getActiveTaskContent(taskId: string): string {
-    // GAP-13: Validate taskId to prevent path traversal (e.g. "../../etc/passwd")
-    if (!/^[a-zA-Z0-9._-]+$/.test(taskId)) {
-      throw new Error(`Invalid taskId "${taskId}": only alphanumeric, dot, underscore, and dash are allowed.`);
-    }
+    validateTaskId(taskId);
     return fs.readFileSync(path.join(this.enginePath, 'tasks', `task-${taskId}.md`), 'utf8');
   }
 
@@ -158,13 +162,12 @@ export class TaskController {
       fs.writeFileSync(contextPath, `# Project Context\n${contextEntry}`, 'utf8');
     }
 
-    // Git commit (we use child_process for real usage)
-    const { execSync } = require('child_process');
+    // Commit completed work so it's captured in the snapshot history
     try {
       execSync('git add .', { cwd: this.workspaceDir });
       execSync(`git commit -m "oracle: complete task ${currentId}"`, { cwd: this.workspaceDir });
-    } catch (e) {
-      // Ignored for tests or if git is not initialized
+    } catch {
+      // Ignored: git may not be initialized or workspace may be clean
     }
 
     // Find next ready tasks
@@ -187,7 +190,7 @@ export class TaskController {
     if (readyTasksForMeta.length > 0) {
       manifest.meta.currentTaskId = readyTasksForMeta[0].id;
     } else {
-      manifest.meta.currentTaskId = 'ALL_DONE';
+      manifest.meta.currentTaskId = TASK_ID_ALL_DONE;
     }
 
     fs.writeFileSync(path.join(this.enginePath, 'manifest.yaml'), yaml.stringify(manifest), 'utf8');
@@ -205,7 +208,7 @@ export class TaskController {
     const manifest = this.getManifest();
     const currentId = manifest.meta.currentTaskId;
     
-    if (currentId === 'ALL_DONE') return 0;
+    if (currentId === TASK_ID_ALL_DONE) return 0;
 
     const currentTask = manifest.tasks.find(t => t.id === currentId);
     if (!currentTask) return 0;

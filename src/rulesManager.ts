@@ -69,6 +69,9 @@ ${draftBanner}
 - Không dùng \`console.log\` trong production code
 - Xử lý lỗi tường minh — không để catch trống
 - Tên biến/hàm có nghĩa — không viết tắt
+- YAGNI — không build gì chưa cần hôm nay; xóa code thừa tốt hơn thêm abstraction mới
+- Stdlib/native trước custom code — mỗi dependency mới phải justify bằng complexity nó loại bỏ
+- Mỗi abstraction mới phải trả lời: nó xóa complexity hay thêm complexity?
 
 [GENERATE: 3-5 rules đặc thù cho ${ctx.techStack} — naming convention, patterns, linting rules]
 

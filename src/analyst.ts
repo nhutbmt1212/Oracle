@@ -4,9 +4,10 @@ export interface ValidationResult {
 }
 
 export class AnalystAI {
-  constructor(private apiKey: string) {}
+  /** Reserved for future LLM API integration. Currently uses mock diff validation. */
+  constructor(private _apiKey: string) {}
 
-  public async validateDiffMock(diff: string, taskInstructions: string): Promise<ValidationResult> {
+  private async validateDiffMock(diff: string, taskInstructions: string): Promise<ValidationResult> {
     const modifiedFiles: string[] = [];
 
     // 1. Extract modified/changed files from standard git diff format

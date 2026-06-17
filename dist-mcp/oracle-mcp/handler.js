@@ -4,7 +4,7 @@ exports.OracleMcpHandler = void 0;
 const extension_1 = require("../src/extension");
 class OracleMcpHandler {
     fallbackDir;
-    // GAP-09: Cache instances per workspaceDir to avoid recreating on every call
+    // Cache OracleExtension instances per workspace — avoids reconstruction overhead on each MCP call
     static instanceCache = new Map();
     constructor(fallbackDir) {
         this.fallbackDir = fallbackDir;
